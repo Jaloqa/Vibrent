@@ -58,3 +58,8 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# Frontend
+node_modules/
+dist/
+*.tsbuildinfo
