@@ -7,6 +7,11 @@ info:
     other side, then implement. Errors use RFC 9457 ProblemDetails; business errors carry
     a machine-readable `code` (for example `Auth.EmailTaken`).
 
+    Every response carries an `X-Correlation-Id` header. Send your own value (1-64 characters:
+    letters, digits, `.`, `_`, `:`, `-`) to follow a request across systems; otherwise the API
+    generates one. Error bodies repeat it as `correlationId`, so the frontend can show it when
+    reporting a problem.
+
 servers:
   - url: http://localhost:8080
 
@@ -1290,6 +1295,9 @@ components:
         code:
           type: string
           description: Machine-readable business error code
+        correlationId:
+          type: string
+          description: Same value as the `X-Correlation-Id` response header
 
     ValidationProblem:
       allOf:
