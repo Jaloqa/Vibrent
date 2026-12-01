@@ -133,6 +133,39 @@ public sealed class EventTests
         @event.Title.ShouldBe("New title");
     }
 
+    [Fact]
+    public void Should_ChangeImage_When_EventIsUpcoming()
+    {
+        var @event = CreateEvent();
+
+        var result = @event.ChangeImage("/media/events/new.png", Now);
+
+        result.IsSuccess.ShouldBeTrue();
+        @event.ImageUrl.ShouldBe("/media/events/new.png");
+    }
+
+    [Fact]
+    public void Should_ReturnCancelled_When_ChangingImageOfCancelledEvent()
+    {
+        var @event = CreateEvent();
+        @event.Cancel();
+
+        var result = @event.ChangeImage("/media/events/new.png", Now);
+
+        result.Error.ShouldBe(EventErrors.Cancelled);
+        @event.ImageUrl.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Should_ReturnFinished_When_ChangingImageOfEventThatAlreadyStarted()
+    {
+        var @event = CreateEvent(startsAt: Now.AddHours(-1));
+
+        var result = @event.ChangeImage(null, Now);
+
+        result.Error.ShouldBe(EventErrors.Finished);
+    }
+
     private static Result UpdateTitle(Event @event, string title, DateTimeOffset now) =>
         @event.UpdateDetails(@event.CategoryId, title, @event.Description, @event.StartsAt, @event.Address, @event.Latitude, @event.Longitude, @event.ImageUrl, now);
 }
