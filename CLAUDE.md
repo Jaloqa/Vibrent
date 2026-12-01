@@ -117,6 +117,8 @@ Rules:
 - Pass `CancellationToken` through every async call.
 - Database changes go through EF Core migrations. Never edit an applied migration. Seed data (categories) lives in `HasData` in the entity configuration.
 - Migrations are applied on startup when `Database:MigrateOnStartup` is `true` (set in Docker Compose and integration tests).
+- Files go to RustFS through `IFileStorage` (`Infrastructure/Storage`). The format of an upload is detected from its content (`ImageFormat`: JPEG, PNG, WebP, at most 5 MB), never from the client's content type. Files are stored under `avatars/` or `events/` with a new key and served anonymously by `GET /media/{key}`; entities store that path as the URL. Replacing or removing a file deletes the old object after the database change is saved.
+- Storage settings live in the `Storage` section (`ServiceUrl`, `AccessKey`, `SecretKey`, `Bucket`); keys come from user secrets locally and `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` in Docker Compose. `Storage:CreateBucketOnStartup` creates the bucket (Docker Compose, integration tests, local development).
 - Entities get their timestamps from the `now` argument passed by the handler (use `TimeProvider`), not from `DateTime.UtcNow` inside the domain.
 
 ## Frontend
