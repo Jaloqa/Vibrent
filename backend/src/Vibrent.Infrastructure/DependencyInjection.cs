@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Vibrent.Infrastructure.Authentication;
 using Vibrent.Infrastructure.Persistence;
+using Vibrent.Infrastructure.Storage;
 
 namespace Vibrent.Infrastructure;
 
@@ -22,6 +23,7 @@ public static class DependencyInjection
         });
 
         services.AddJwtAuthentication();
+        services.AddFileStorage();
 
         return services;
     }
