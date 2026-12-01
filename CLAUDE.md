@@ -107,6 +107,8 @@ Rules:
 - Endpoint routes and payloads follow `contracts/openapi.yaml`. Change the contract first, agree it with the frontend, then implement.
 - Enums travel as strings with their C# names (`Like`, `Pending`, `Cancelled`); integer values are rejected. The event state in responses (`Active`, `Finished`, `Cancelled`) comes from `EventStateResolver`.
 - Validation runs in a Mediator pipeline behavior using FluentValidation, never inside handlers.
+- `LoggingBehavior` wraps every command and query: it logs the request type name, the duration and the error `code` of a failed `Result`. Never log request contents (passwords, tokens, personal data); log names, ids and codes only.
+- `CorrelationIdMiddleware` runs first. It keeps a safe incoming `X-Correlation-Id` or generates one, returns it in the response header, adds it to every log line of the request (`CorrelationId` property) and to every ProblemDetails body (`correlationId`). Read it with `HttpContext.GetCorrelationId()`.
 - Errors are returned as RFC 9457 `ProblemDetails`. Use a result type for expected failures (no free seats, duplicate application, forbidden action) and exceptions only for unexpected ones. Endpoints turn a failed `Result` into a response with `error.ToProblem()`, which sets the status from `ErrorType` and adds the error `code` (for example `Auth.EmailTaken`) for the frontend.
 - Feature-specific errors live next to the feature (`Features/Auth/AuthErrors.cs`); errors shared between features live in the domain (`UserErrors`, `EventErrors`, `ApplicationErrors`).
 - Queries use `AsNoTracking` and project to response DTOs with `Select`. Never expose entities from the API.
