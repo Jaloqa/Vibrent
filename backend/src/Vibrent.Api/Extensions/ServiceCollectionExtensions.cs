@@ -16,7 +16,13 @@ public static class ServiceCollectionExtensions
         services.AddOpenApi();
         services.ConfigureHttpJsonOptions(options =>
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false)));
-        services.AddProblemDetails();
+        services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+        {
+            if (context.HttpContext.GetCorrelationId() is { } correlationId)
+            {
+                context.ProblemDetails.Extensions["correlationId"] = correlationId;
+            }
+        });
         services.AddExceptionHandler<GlobalExceptionHandler>();
 
         services.AddMediatR(config =>
