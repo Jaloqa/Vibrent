@@ -17,6 +17,22 @@ services:
       timeout: 5s
       retries: 10
 
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?Set RUSTFS_ACCESS_KEY in .env}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?Set RUSTFS_SECRET_KEY in .env}
+    ports:
+      - "${RUSTFS_PORT:-9000}:9000"
+      - "${RUSTFS_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - rustfs-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:9000/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   api:
     build:
       context: ./backend
@@ -25,11 +41,18 @@ services:
       Database__MigrateOnStartup: "true"
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
       ConnectionStrings__Default: Host=db;Port=5432;Database=${POSTGRES_DB:-vibrent};Username=${POSTGRES_USER:-vibrent};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      Storage__ServiceUrl: http://rustfs:9000
+      Storage__AccessKey: ${RUSTFS_ACCESS_KEY:?Set RUSTFS_ACCESS_KEY in .env}
+      Storage__SecretKey: ${RUSTFS_SECRET_KEY:?Set RUSTFS_SECRET_KEY in .env}
+      Storage__CreateBucketOnStartup: "true"
     ports:
       - "${API_PORT:-8080}:8080"
     depends_on:
       db:
         condition: service_healthy
+      rustfs:
+        condition: service_healthy
 
 volumes:
   postgres-data:
+  rustfs-data:
