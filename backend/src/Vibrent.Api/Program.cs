@@ -6,6 +6,7 @@ using Vibrent.Api.Features.Auth;
 using Vibrent.Api.Features.Categories;
 using Vibrent.Api.Features.Events;
 using Vibrent.Api.Features.Feed;
+using Vibrent.Api.Features.Media;
 using Vibrent.Api.Features.Swipes;
 using Vibrent.Api.Features.Users;
 using Vibrent.Infrastructure;
@@ -43,5 +44,6 @@ app.MapSwipesEndpoints();
 app.MapFeedEndpoints();
 app.MapApplicationsEndpoints();
 app.MapAdminEndpoints();
+app.MapMediaEndpoints();
 
 await app.RunAsync();
