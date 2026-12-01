@@ -10,6 +10,7 @@ using Vibrent.Api.Features.Swipes;
 using Vibrent.Api.Features.Users;
 using Vibrent.Infrastructure;
 using Vibrent.Infrastructure.Persistence;
+using Vibrent.Infrastructure.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,6 +26,11 @@ var app = builder.Build();
 if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
     await app.Services.MigrateDatabaseAsync();
+}
+
+if (app.Configuration.GetValue<bool>("Storage:CreateBucketOnStartup"))
+{
+    await app.Services.EnsureStorageBucketAsync();
 }
 
 app.UseApi();
