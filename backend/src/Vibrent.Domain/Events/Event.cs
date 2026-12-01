@@ -107,6 +107,23 @@ public sealed class Event
         return Result.Success();
     }
 
+    public Result ChangeImage(string? imageUrl, DateTimeOffset now)
+    {
+        if (Status == EventStatus.Cancelled)
+        {
+            return EventErrors.Cancelled;
+        }
+
+        if (IsFinished(now))
+        {
+            return EventErrors.Finished;
+        }
+
+        ImageUrl = imageUrl;
+
+        return Result.Success();
+    }
+
     public Result ChangeCapacity(int capacity)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(capacity);
