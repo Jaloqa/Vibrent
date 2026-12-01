@@ -39,6 +39,7 @@ Agreed stack for Vibrent (frontend, backend, infrastructure), aligned with the p
 | Optimistic concurrency (`xmin`) | Protects `AcceptedCount` and application status against concurrent updates; conflicts return 409 |
 | FluentValidation | Server-side validation rules in separate classes, run in a MediatR pipeline behavior |
 | Pagination | Offset or cursor-based pagination for list endpoints |
+| AWSSDK.S3 | S3 client for RustFS (custom endpoint, path-style addressing): uploads, downloads and deletes of avatars and event images |
 | Serilog | Structured logging |
 | OpenAPI contract | Shared API specification agreed before implementation (`contracts/openapi.yaml`) |
 | Swagger UI | API documentation and exploration served by the API |
