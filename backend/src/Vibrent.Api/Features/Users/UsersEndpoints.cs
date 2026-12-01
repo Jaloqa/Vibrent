@@ -1,3 +1,4 @@
+using Vibrent.Api.Features.Users.ChangeAvatar;
 using Vibrent.Api.Features.Users.GetProfile;
 using Vibrent.Api.Features.Users.UpdateProfile;
 
@@ -11,6 +12,7 @@ internal static class UsersEndpoints
 
         group.MapGetProfile();
         group.MapUpdateProfile();
+        group.MapChangeAvatar();
 
         return routes;
     }
