@@ -21,6 +21,7 @@ tags:
   - name: Feed
   - name: Swipes
   - name: Applications
+  - name: Media
   - name: Admin
     description: >
       Requires the Admin role. Grant it with
@@ -616,7 +617,131 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
+  /events/{eventId}/image:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    put:
+      tags: [Events]
+      operationId: changeEventImage
+      summary: Upload or replace the event image (organizer only)
+      requestBody:
+        $ref: '#/components/requestBodies/Image'
+      responses:
+        '200':
+          description: Event with the new `imageUrl`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/InvalidImage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NotOrganizer'
+        '404':
+          $ref: '#/components/responses/EventNotFound'
+        '409':
+          description: '`Event.Cancelled` or `Event.Finished`'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    delete:
+      tags: [Events]
+      operationId: removeEventImage
+      summary: Remove the event image (organizer only)
+      responses:
+        '204':
+          description: Image removed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NotOrganizer'
+        '404':
+          $ref: '#/components/responses/EventNotFound'
+        '409':
+          description: '`Event.Cancelled` or `Event.Finished`'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /users/me/avatar:
+    put:
+      tags: [Users]
+      operationId: changeMyAvatar
+      summary: Upload or replace the signed-in user's avatar
+      requestBody:
+        $ref: '#/components/requestBodies/Image'
+      responses:
+        '200':
+          description: Profile with the new `avatarUrl`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          $ref: '#/components/responses/InvalidImage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags: [Users]
+      operationId: removeMyAvatar
+      summary: Remove the signed-in user's avatar
+      responses:
+        '204':
+          description: Avatar removed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /media/{key}:
+    get:
+      tags: [Media]
+      operationId: getMedia
+      summary: Download an uploaded image
+      description: >
+        Public, so it works in `<img src>`. `avatarUrl` and `imageUrl` already contain this
+        path; prefix it with the API base URL. Responses are immutable and cacheable.
+      security: []
+      parameters:
+        - name: key
+          in: path
+          required: true
+          description: '`avatars/<id>.<ext>` or `events/<id>.<ext>`'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Image bytes
+          content:
+            image/jpeg: {}
+            image/png: {}
+            image/webp: {}
+        '400':
+          $ref: '#/components/responses/ValidationProblem'
+        '404':
+          description: '`Media.NotFound`'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
 components:
+  requestBodies:
+    Image:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required: [file]
+            properties:
+              file:
+                type: string
+                format: binary
+                description: JPEG, PNG or WebP, at most 5 MB; the format is detected from the file content
+
   securitySchemes:
     bearer:
       type: http
@@ -634,6 +759,12 @@ components:
       description: Missing or invalid access token
     Forbidden:
       description: The account is blocked or lacks the required role
+    InvalidImage:
+      description: Missing file, file larger than 5 MB or `Media.UnsupportedImage`
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     UserNotFound:
       description: '`User.NotFound`'
       content:
