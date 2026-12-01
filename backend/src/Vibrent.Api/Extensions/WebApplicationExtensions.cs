@@ -1,4 +1,5 @@
 using Serilog;
+using Vibrent.Api.Middleware;
 
 namespace Vibrent.Api.Extensions;
 
@@ -6,6 +7,7 @@ public static class WebApplicationExtensions
 {
     public static WebApplication UseApi(this WebApplication app)
     {
+        app.UseMiddleware<CorrelationIdMiddleware>();
         app.UseExceptionHandler();
         app.UseStatusCodePages();
         app.UseSerilogRequestLogging();
