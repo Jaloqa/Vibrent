@@ -1,4 +1,5 @@
 using Vibrent.Api.Features.Events.CancelEvent;
+using Vibrent.Api.Features.Events.ChangeEventImage;
 using Vibrent.Api.Features.Events.CreateEvent;
 using Vibrent.Api.Features.Events.DeleteEvent;
 using Vibrent.Api.Features.Events.GetEvent;
@@ -19,6 +20,7 @@ internal static class EventsEndpoints
         group.MapCancelEvent();
         group.MapDeleteEvent();
         group.MapListMyEvents();
+        group.MapChangeEventImage();
 
         return routes;
     }
