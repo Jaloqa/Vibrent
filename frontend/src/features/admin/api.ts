@@ -1,9 +1,10 @@
 import { api, unwrap } from "../../shared/api/client";
 import { invalidate, useQuery } from "../../shared/api/useQuery";
 
-export function useAdminUsers(page: number, pageSize = 20) {
-  return useQuery(`admin:users:${page}:${pageSize}`, () =>
-    unwrap(api.GET("/admin/users", { params: { query: { page, pageSize } } })),
+export function useAdminUsers(enabled: boolean, page: number, search: string, pageSize = 20) {
+  const term = search.trim() || undefined;
+  return useQuery(enabled ? `admin:users:${page}:${pageSize}:${term ?? ""}` : null, () =>
+    unwrap(api.GET("/admin/users", { params: { query: { page, pageSize, search: term } } })),
   );
 }
 

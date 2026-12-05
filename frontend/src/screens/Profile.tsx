@@ -210,6 +210,16 @@ export function OwnProfile() {
               </span>
             </span>
           </div>
+          {profile?.role === "Admin" && (
+            <button
+              type="button"
+              onClick={() => navigate("/app/admin")}
+              className="flex min-h-16 w-full items-center gap-3 px-5 text-left hover:bg-paper"
+            >
+              <ShieldCheck className="size-5 text-ink-950" aria-hidden />
+              <span className="flex-1 font-bold">Panel administratora</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setPasswordOpen(true)}
