@@ -9,6 +9,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { useNotifications } from "../features/applications/useNotifications";
 import { goBack, navigate } from "../lib/router";
 import { useMe, useStore } from "../store";
 import { DemoPanel } from "./DemoPanel";
@@ -23,7 +24,7 @@ const NAV = [
   },
   {
     path: "/app/meetings",
-    label: "Spotkania",
+    label: "Wydarzenia",
     icon: ListChecks,
     match: (p: string) =>
       p.startsWith("/app/meetings") ||
@@ -51,8 +52,7 @@ const NAV = [
 ];
 
 export function useUnread() {
-  const { state } = useStore();
-  return state.notifications.filter((n) => n.userId === state.currentUserId && !n.read).length;
+  return useNotifications().unread;
 }
 
 export function AppShell({
@@ -93,7 +93,7 @@ export function AppShell({
                   onClick={() => navigate(n.path)}
                   className="my-3 flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand-600 font-extrabold text-white shadow-[0_10px_24px_-10px_rgb(210_62_23/0.8)] transition hover:bg-brand-700"
                 >
-                  <Plus className="size-5" strokeWidth={2.8} /> Utwórz spotkanie
+                  <Plus className="size-5" strokeWidth={2.8} /> Utwórz wydarzenie
                 </button>
               );
             return (
