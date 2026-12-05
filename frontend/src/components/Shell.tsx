@@ -6,9 +6,11 @@ import {
   FlaskConical,
   ListChecks,
   Plus,
+  ShieldCheck,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useNotifications } from "../features/applications/useNotifications";
+import { useAuth } from "../features/auth/AuthProvider";
 import { goBack, navigate } from "../lib/router";
 import { useMe } from "../store";
 import { DemoPanel } from "./DemoPanel";
@@ -64,6 +66,7 @@ export function AppShell({
   hideNav?: boolean;
 }) {
   const me = useMe();
+  const { profile } = useAuth();
   const unread = useUnread();
   const [demoOpen, setDemoOpen] = useState(false);
 
@@ -115,6 +118,19 @@ export function AppShell({
               </button>
             );
           })}
+          {profile?.role === "Admin" && (
+            <button
+              type="button"
+              onClick={() => navigate("/app/admin")}
+              aria-current={path === "/app/admin" ? "page" : undefined}
+              className={cx(
+                "flex min-h-12 items-center gap-3 rounded-2xl px-4 text-[0.9375rem] font-bold transition",
+                path === "/app/admin" ? "bg-brand-50 text-brand-700" : "text-ink-800 hover:bg-ink-100",
+              )}
+            >
+              <ShieldCheck className="size-5" /> Administracja
+            </button>
+          )}
         </nav>
         <div className="mt-auto flex flex-col gap-3">
           {me && (

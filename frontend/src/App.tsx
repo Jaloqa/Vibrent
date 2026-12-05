@@ -6,6 +6,7 @@ import { Button, EmptyState, ToastProvider } from "./components/ui";
 import { AuthProvider, useAuth } from "./features/auth/AuthProvider";
 import { SignIn } from "./features/auth/SignIn";
 import { useUnseenMatch } from "./features/applications/useUnseenMatch";
+import { AdminScreen } from "./features/admin/AdminScreen";
 import { ApiError } from "./shared/api/client";
 import { mediaUrl } from "./shared/api/media";
 import { problemMessage } from "./shared/api/problems";
@@ -96,6 +97,7 @@ function Routes() {
   else if ((p = match("/app/chat/:id", path))) ((screen = <Chat id={p.id} />), (hideNav = true));
   else if ((p = match("/app/finished/:id", path))) screen = <Finished id={p.id} />;
   else if (path === "/app/notifications") screen = <Notifications />;
+  else if (path === "/app/admin") screen = <AdminScreen />;
   else if (path === "/app/profile") screen = <OwnProfile />;
   else if (path === "/app/profile/edit") ((screen = <ProfileEdit />), (hideNav = true));
   else if ((p = match("/app/user/:id", path))) screen = <UserProfile id={p.id} />;
