@@ -86,6 +86,19 @@ export async function likeViaApi(request: APIRequestContext, token: string, even
   return (await response.json()) as { applicationId: string };
 }
 
+export async function decideViaApi(
+  request: APIRequestContext,
+  token: string,
+  applicationId: string,
+  status: "Accepted" | "Rejected",
+) {
+  const response = await request.patch(`${API_URL}/applications/${applicationId}`, {
+    headers: auth(token),
+    data: { status },
+  });
+  expect(response.ok()).toBeTruthy();
+}
+
 export async function getEventViaApi(request: APIRequestContext, token: string, eventId: string) {
   return request.get(`${API_URL}/events/${eventId}`, { headers: auth(token) });
 }
