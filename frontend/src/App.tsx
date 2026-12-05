@@ -92,6 +92,8 @@ function Routes() {
   else if ((p = match("/app/meeting/:id", path)))
     ((screen = <MeetingDetails key={p.id} id={p.id} />), (hideNav = true));
   else if (path === "/app/create") ((screen = <Create />), (hideNav = true));
+  else if ((p = match("/app/event/:id/edit", path)))
+    ((screen = <Create key={p.id} editId={p.id} />), (hideNav = true));
   else if (path === "/app/meetings") screen = <MyMeetings />;
   else if ((p = match("/app/meetings/:tab", path))) screen = <MyMeetings tab={p.tab} />;
   else if ((p = match("/app/organize/:id", path))) screen = <Organizer id={p.id} />;
