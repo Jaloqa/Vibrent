@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError, unwrap, type Schemas } from "../../shared/api/client";
+import { api, unwrap, type Schemas } from "../../shared/api/client";
 import type { LatLng } from "../location/coords";
 import { swipeEvent } from "./api";
+import { shouldRestoreCard } from "./swipeErrors";
 
 export interface FeedFilters {
   categoryId?: string;
@@ -29,7 +30,8 @@ export function useFeed(filters: FeedFilters) {
       setLoading(true);
       setError(undefined);
       const { categoryId, position, radiusKm } = JSON.parse(key) as FeedFilters;
-      const located = position && radiusKm ? { lat: position.lat, lng: position.lng, radiusKm } : {};
+      const located =
+        position && radiusKm ? { lat: position.lat, lng: position.lng, radiusKm } : {};
       try {
         const page = await unwrap(
           api.GET("/events/feed", {
@@ -68,7 +70,7 @@ export function useFeed(filters: FeedFilters) {
     try {
       return await swipeEvent(card.id, decision);
     } catch (err) {
-      if (!(err instanceof ApiError && err.code === "Swipe.AlreadySwiped"))
+      if (shouldRestoreCard(err))
         setCards((current) => [card, ...current.filter((c) => c.id !== card.id)]);
       throw err;
     }
