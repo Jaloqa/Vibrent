@@ -31,6 +31,65 @@ export async function registerViaApi(
   return { id, email, password: PASSWORD, token: accessToken, displayName };
 }
 
+export const CATEGORY = {
+  parties: "019a9c40-0000-7000-8000-000000000001",
+  sport: "019a9c40-0000-7000-8000-000000000005",
+};
+
+const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+export const inDays = (days: number, hour = 18) => {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  d.setHours(hour, 30, 0, 0);
+  return d;
+};
+
+export const dateInput = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+export interface CreatedEvent {
+  id: string;
+  title: string;
+}
+
+export async function createEventViaApi(
+  request: APIRequestContext,
+  token: string,
+  overrides: Record<string, unknown> = {},
+): Promise<CreatedEvent> {
+  const title = `E2E ${Math.floor(Math.random() * 1e9)}`;
+  const response = await request.post(`${API_URL}/events`, {
+    headers: auth(token),
+    data: {
+      categoryId: CATEGORY.sport,
+      title,
+      description: "Wydarzenie utworzone w teście end-to-end.",
+      startsAt: inDays(2).toISOString(),
+      address: "Błonia, Kraków",
+      latitude: 50.0597,
+      longitude: 19.9145,
+      capacity: 4,
+      ...overrides,
+    },
+  });
+  expect(response.status()).toBe(201);
+  return (await response.json()) as CreatedEvent;
+}
+
+export async function likeViaApi(request: APIRequestContext, token: string, eventId: string) {
+  const response = await request.post(`${API_URL}/events/${eventId}/swipe`, {
+    headers: auth(token),
+    data: { decision: "Like" },
+  });
+  expect(response.ok()).toBeTruthy();
+  return (await response.json()) as { applicationId: string };
+}
+
+export async function getEventViaApi(request: APIRequestContext, token: string, eventId: string) {
+  return request.get(`${API_URL}/events/${eventId}`, { headers: auth(token) });
+}
+
 export async function signIn(page: Page, account: { email: string; password: string }) {
   await page.goto("/#/login");
   await page.getByLabel("E-mail").fill(account.email);
