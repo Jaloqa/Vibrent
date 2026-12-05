@@ -9,6 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "seed": "node scripts/seed/seed.ts",
+    "seed:images": "node scripts/seed/download-images.ts",
     "api:types": "openapi-typescript ../contracts/openapi.yaml -o src/shared/api/schema.ts",
     "format": "oxfmt"
   },

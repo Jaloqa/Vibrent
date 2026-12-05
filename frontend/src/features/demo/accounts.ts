@@ -15,4 +15,5 @@ export const DEMO_LOGINS: DemoLogin[] = [
   { key: "marta", email: "marta@demo.vibrent.pl", displayName: "Marta", scenario: "Zaakceptowana na wydarzeniu Tomka" },
   { key: "natalia", email: "natalia@demo.vibrent.pl", displayName: "Natalia", scenario: "Organizuje trening i imprezę" },
   { key: "bartek", email: "bartek@demo.vibrent.pl", displayName: "Bartek", scenario: "Zgłoszenie oczekujące u Kuby" },
+  { key: "admin", email: "admin@demo.vibrent.pl", displayName: "Administrator", scenario: "Panel administratora: blokady kont i odwoływanie wydarzeń" },
 ];
