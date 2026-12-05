@@ -6,12 +6,11 @@ import {
   FlaskConical,
   ListChecks,
   Plus,
-  WifiOff,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useNotifications } from "../features/applications/useNotifications";
 import { goBack, navigate } from "../lib/router";
-import { useMe, useStore } from "../store";
+import { useMe } from "../store";
 import { DemoPanel } from "./DemoPanel";
 import { Avatar, cx, IconButton, Logo } from "./ui";
 
@@ -64,7 +63,6 @@ export function AppShell({
   children: ReactNode;
   hideNav?: boolean;
 }) {
-  const { state } = useStore();
   const me = useMe();
   const unread = useUnread();
   const [demoOpen, setDemoOpen] = useState(false);
@@ -139,15 +137,6 @@ export function AppShell({
         </div>
       </aside>
 
-      {state.offline && (
-        <div
-          className="sticky top-0 z-40 flex items-center justify-center gap-2 bg-ink-950 px-4 py-2 text-sm font-semibold text-white"
-          role="status"
-        >
-          <WifiOff className="size-4" aria-hidden /> Brak internetu – część akcji jest wstrzymana
-        </div>
-      )}
-
       <main id="main" className={cx("mx-auto w-full", !hideNav && "pb-28 lg:pb-10")}>
         {children}
       </main>
@@ -202,7 +191,7 @@ export function AppShell({
         onClick={() => setDemoOpen(true)}
         className={cx(
           "fixed right-3 z-40 flex min-h-11 items-center gap-1.5 rounded-full bg-ink-950 px-3.5 text-[0.8125rem] font-bold text-white shadow-float ring-2 ring-white transition hover:bg-ink-800",
-          hideNav ? "bottom-[6.5rem] lg:bottom-6" : "bottom-[5.5rem] lg:bottom-6",
+          hideNav ? "bottom-[6.5rem] lg:bottom-28" : "bottom-[5.5rem] lg:bottom-6",
           "lg:right-6",
         )}
         aria-label="Otwórz panel demo: przełącz konto i symulacje"

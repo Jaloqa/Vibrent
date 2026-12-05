@@ -289,17 +289,6 @@ export const ACTIVITIES: ActivityDef[] = [
 
 export const activityById = (id: ActivityId) => ACTIVITIES.find((a) => a.id === id)!;
 
-/** Szybkie kafle w kreatorze (Krok 1). „Inna aktywność” rozwija pełną listę. */
-export const QUICK_ACTIVITIES: { id: ActivityId; label: string }[] = [
-  { id: "kawa", label: "Kawa" },
-  { id: "pub", label: "Pub" },
-  { id: "spacer", label: "Spacer" },
-  { id: "silownia", label: "Siłownia" },
-  { id: "kino", label: "Kino" },
-  { id: "bilard", label: "Bilard" },
-  { id: "restauracja", label: "Jedzenie" },
-];
-
 /** Cechy stylu bycia pogrupowane tematycznie — łatwiej przejrzeć dłuższą listę. */
 export const STYLE_GROUPS: { label: string; options: string[] }[] = [
   {
@@ -369,26 +358,6 @@ export const INTERESTS = [
   "Planszówki",
   "Rower",
 ];
-
-export interface CityDef {
-  name: string;
-  size: "duze" | "male";
-  min: number;
-  max: number;
-  recommended: number;
-}
-
-export const CITIES: CityDef[] = [
-  { name: "Kraków", size: "duze", min: 1, max: 5, recommended: 3 },
-  { name: "Warszawa", size: "duze", min: 1, max: 5, recommended: 3 },
-  { name: "Wrocław", size: "duze", min: 1, max: 5, recommended: 3 },
-  { name: "Gdańsk", size: "duze", min: 1, max: 5, recommended: 3 },
-  { name: "Wadowice", size: "male", min: 3, max: 15, recommended: 8 },
-  { name: "Nowy Targ", size: "male", min: 3, max: 15, recommended: 8 },
-  { name: "Myślenice", size: "male", min: 3, max: 15, recommended: 8 },
-];
-
-export const cityByName = (name: string) => CITIES.find((c) => c.name === name) ?? CITIES[0];
 
 export const AVATAR_PRESETS = [
   "photo-1604004215402-e0be233f39be",

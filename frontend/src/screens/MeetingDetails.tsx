@@ -1,5 +1,17 @@
-import { Ban, CalendarClock, Hourglass, Map as MapIcon, MapPin, MessageCircle, ShieldAlert, Users } from "lucide-react";
+import {
+  Ban,
+  CalendarClock,
+  Flag,
+  Hourglass,
+  Map as MapIcon,
+  MapPin,
+  MessageCircle,
+  ShieldAlert,
+  Star,
+  Users,
+} from "lucide-react";
 import { useState } from "react";
+import { ReportSheet } from "../components/ReportSheet";
 import { TopBar } from "../components/Shell";
 import {
   Button,
@@ -32,6 +44,7 @@ export function MeetingDetails({ id }: { id: string }) {
   const { data: applications } = useMyApplications();
   const [busy, setBusy] = useState(false);
   const [adminConfirm, setAdminConfirm] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
 
   if (!event && loading)
     return (
@@ -129,6 +142,16 @@ export function MeetingDetails({ id }: { id: string }) {
               Czat (demo)
             </Button>
           )}
+          {event.status === "Finished" && (isMine || accepted) && (
+            <Button variant="secondary" icon={<Star className="size-4" />} onClick={() => navigate(`/app/finished/${event.id}`)}>
+              Oceń (demo)
+            </Button>
+          )}
+          {!isMine && (
+            <Button variant="ghost" icon={<Flag className="size-4" />} onClick={() => setReportOpen(true)}>
+              Zgłoś wydarzenie
+            </Button>
+          )}
         </div>
 
         <section className="mt-8 flex flex-col gap-3" aria-label="Akcje">
@@ -211,6 +234,7 @@ export function MeetingDetails({ id }: { id: string }) {
       >
         Wydarzenie zniknie z feedu, a uczestnicy zobaczą status „odwołane”.
       </Modal>
+      <ReportSheet open={reportOpen} onClose={() => setReportOpen(false)} kind="meeting" meetingId={event.id} />
     </div>
   );
 }
