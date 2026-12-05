@@ -5,6 +5,7 @@ import { AppShell } from "./components/Shell";
 import { Button, EmptyState, ToastProvider } from "./components/ui";
 import { AuthProvider, useAuth } from "./features/auth/AuthProvider";
 import { SignIn } from "./features/auth/SignIn";
+import { useUnseenMatch } from "./features/applications/useUnseenMatch";
 import { ApiError } from "./shared/api/client";
 import { mediaUrl } from "./shared/api/media";
 import { problemMessage } from "./shared/api/problems";
@@ -52,15 +53,7 @@ function Routes() {
   useAccountSync();
   const me = auth.status === "authenticated" ? state.currentUserId : null;
 
-  // Pokaż ekran dopasowania, gdy użytkownik ma nowy, jeszcze nieobejrzany match
-  const unseen = me
-    ? state.meetings.find(
-        (m) =>
-          m.status === "matched" &&
-          (m.participantId === me || m.organizerId === me) &&
-          !m.matchSeenBy.includes(me),
-      )
-    : undefined;
+  const unseen = useUnseenMatch(me, path);
   useEffect(() => {
     if (unseen && path.startsWith("/app") && !path.startsWith("/app/match"))
       window.location.hash = `/app/match/${unseen.id}`;
@@ -68,8 +61,8 @@ function Routes() {
 
   useEffect(() => {
     document.title = path.startsWith("/app")
-      ? "Vibrent.pl – odkrywaj spotkania"
-      : "Vibrent.pl — spontaniczne spotkania w Twojej okolicy";
+      ? "Vibrent.pl – odkrywaj wydarzenia"
+      : "Vibrent.pl — wydarzenia towarzyskie w Twojej okolicy";
   }, [path]);
 
   if (path === "/" || path === "") return <Landing />;
