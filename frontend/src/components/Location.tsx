@@ -4,6 +4,7 @@ import { DEMO_USERS } from "../data/demo";
 import type { UserLocation } from "../data/types";
 import { navigate } from "../lib/router";
 import { useMe, useStore } from "../store";
+import { useAuth } from "../features/auth/AuthProvider";
 import { DemoPanel } from "./DemoPanel";
 import { Button, cx, Logo, Notice, Sheet, useToast } from "./ui";
 
@@ -154,7 +155,7 @@ export function LocationSheet({ open, onClose }: { open: boolean; onClose: () =>
 
 /** Ekran blokujący aplikację, dopóki użytkownik nie udostępni bieżącej lokalizacji. */
 export function LocationGate() {
-  const { dispatch } = useStore();
+  const { logout } = useAuth();
   const me = useMe();
   const { locate, busy } = useLocationActions();
   const [demoOpen, setDemoOpen] = useState(false);
@@ -227,7 +228,7 @@ export function LocationGate() {
         <button
           type="button"
           onClick={() => {
-            dispatch({ type: "switch_user", userId: null });
+            logout();
             navigate("/");
           }}
           className="mx-auto mt-6 flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-bold text-ink-700 hover:bg-ink-100"

@@ -44,6 +44,7 @@ import { goBack, navigate, Redirect } from "../lib/router";
 import { age } from "../lib/time";
 import { commonInterests, findUser, useMe, useStore } from "../store";
 import { LocationSheet, fmtUpdated } from "../components/Location";
+import { useAuth } from "../features/auth/AuthProvider";
 
 function ProfileBody({ user, viewer, own }: { user: User; viewer?: User; own?: boolean }) {
   const common = own ? [] : commonInterests(viewer, user);
@@ -160,7 +161,7 @@ function Section({
 
 export function OwnProfile() {
   const me = useMe()!;
-  const { dispatch } = useStore();
+  const { logout } = useAuth();
   const [locOpen, setLocOpen] = useState(false);
   return (
     <Page className="pt-5 lg:pt-10">
@@ -203,7 +204,7 @@ export function OwnProfile() {
           <button
             type="button"
             onClick={() => {
-              dispatch({ type: "switch_user", userId: null });
+              logout();
               navigate("/");
             }}
             className="flex min-h-16 w-full items-center gap-3 px-5 text-left text-red-700 hover:bg-red-50"

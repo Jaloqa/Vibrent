@@ -48,8 +48,29 @@ export function problemMessage(error: unknown): string {
   return STATUS_MESSAGES[error.status] ?? GENERIC_MESSAGE;
 }
 
+const FIELD_MESSAGES: Record<string, string> = {
+  email: "Podaj poprawny adres e-mail (maks. 256 znaków).",
+  password: "Hasło musi mieć od 8 do 128 znaków.",
+  currentpassword: "Podaj obecne hasło.",
+  newpassword: "Nowe hasło musi mieć od 8 do 128 znaków i różnić się od obecnego.",
+  displayname: "Podaj imię lub pseudonim (maks. 50 znaków).",
+  bio: "Opis może mieć maks. 500 znaków.",
+  city: "Nazwa miasta może mieć maks. 100 znaków.",
+  categoryid: "Wybierz kategorię.",
+  title: "Podaj tytuł (maks. 100 znaków).",
+  description: "Podaj opis (maks. 2000 znaków).",
+  startsat: "Data i godzina muszą być w przyszłości.",
+  address: "Podaj adres (maks. 200 znaków).",
+  latitude: "Wybierz miejsce na mapie.",
+  longitude: "Wybierz miejsce na mapie.",
+  capacity: "Limit miejsc musi wynosić od 1 do 1000.",
+  file: "Wybierz zdjęcie JPEG, PNG lub WebP do 5 MB.",
+};
+
 export function fieldMessage(error: unknown, field: string): string | undefined {
   if (!(error instanceof ApiError)) return undefined;
-  const key = Object.keys(error.fieldErrors).find((k) => k.toLowerCase() === field.toLowerCase());
-  return key ? error.fieldErrors[key][0] : undefined;
+  const name = field.toLowerCase();
+  const key = Object.keys(error.fieldErrors).find((k) => k.toLowerCase() === name);
+  if (!key) return undefined;
+  return FIELD_MESSAGES[name] ?? error.fieldErrors[key][0];
 }

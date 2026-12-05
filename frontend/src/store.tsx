@@ -43,11 +43,47 @@ export interface State {
   mapError: boolean;
 }
 
-const STORAGE_KEY = "vibrent-demo-v3";
+const STORAGE_KEY = "vibrent-demo-v4";
+
+export interface AccountSnapshot {
+  id: string;
+  name: string;
+  photo: string;
+  city?: string | null;
+  bio?: string | null;
+  email: string;
+}
+
+function accountUser(account: AccountSnapshot, existing?: User): User {
+  if (existing)
+    return {
+      ...existing,
+      name: account.name,
+      photo: account.photo,
+      bio: account.bio ?? existing.bio,
+      email: account.email,
+    };
+  const city = account.city ?? "Kraków";
+  return {
+    id: account.id,
+    name: account.name,
+    birthYear: 0,
+    showAge: false,
+    photo: account.photo,
+    bio: account.bio ?? "",
+    styles: [],
+    interests: [],
+    hobbies: [],
+    favActivities: [],
+    location: { mode: "manual", city, district: "", x: 0, y: 0 },
+    travelMode: "walk",
+    email: account.email,
+  };
+}
 
 export const initialState = (): State => ({
   now: 0,
-  currentUserId: "u_ola",
+  currentUserId: null,
   users: structuredClone(DEMO_USERS),
   meetings: structuredClone(DEMO_MEETINGS),
   requests: structuredClone(DEMO_REQUESTS),
@@ -70,6 +106,7 @@ export const defaultFilters = (city: string): Filters => ({
 });
 
 export type Action =
+  | { type: "sync_account"; account: AccountSnapshot | null }
   | { type: "switch_user"; userId: string | null }
   | { type: "advance_time"; minutes: number }
   | { type: "set_offline"; value: boolean }
@@ -136,6 +173,17 @@ export const otherPartyId = (m: Meeting, me: string) =>
 export function reducer(s: State, a: Action): State {
   const me = s.currentUserId;
   switch (a.type) {
+    case "sync_account": {
+      if (!a.account) return { ...s, currentUserId: null };
+      const account = a.account;
+      const existing = s.users.find((u) => u.id === account.id);
+      const user = accountUser(account, existing);
+      return {
+        ...s,
+        currentUserId: account.id,
+        users: existing ? s.users.map((u) => (u.id === user.id ? user : u)) : [...s.users, user],
+      };
+    }
     case "switch_user":
       return { ...s, currentUserId: a.userId };
     case "advance_time":

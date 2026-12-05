@@ -30,10 +30,16 @@ describe("problemMessage", () => {
 });
 
 describe("fieldMessage", () => {
-  it("Should_ReturnFirstMessage_When_FieldNameDiffersInCase", () => {
-    const error = problem(400, undefined, { fieldErrors: { Title: ["Za długi", "Inny"] } });
+  it("Should_ReturnPolishMessage_When_KnownFieldHasErrorsInDifferentCase", () => {
+    const error = problem(400, undefined, { fieldErrors: { StartsAt: ["Must be in the future"] } });
 
-    expect(fieldMessage(error, "title")).toBe("Za długi");
+    expect(fieldMessage(error, "startsAt")).toBe("Data i godzina muszą być w przyszłości.");
+  });
+
+  it("Should_ReturnServerMessage_When_FieldUnknown", () => {
+    const error = problem(400, undefined, { fieldErrors: { Extra: ["Server text", "Other"] } });
+
+    expect(fieldMessage(error, "extra")).toBe("Server text");
   });
 
   it("Should_ReturnUndefined_When_FieldHasNoErrors", () => {
