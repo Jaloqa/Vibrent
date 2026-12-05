@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { readStoredToken, writeToken } from "../../features/auth/session";
 import { ApiError, configureAuth, createApi, unwrap } from "./client";
 
 const json = (status: number, body: unknown) =>
@@ -7,7 +8,10 @@ const json = (status: number, body: unknown) =>
     headers: { "Content-Type": "application/problem+json" },
   });
 
-function setup(respond: (request: Request) => Promise<Response> | Response, token: string | null = "t1") {
+function setup(
+  respond: (request: Request) => Promise<Response> | Response,
+  token: string | null = "t1",
+) {
   const onUnauthorized = vi.fn();
   configureAuth({ getToken: () => token, onUnauthorized });
   const requests: Request[] = [];
@@ -102,6 +106,53 @@ describe("api client", () => {
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ kind: "network", status: 0 });
+  });
+
+  it("Should_ThrowNetworkError_When_ProxyReturns502", async () => {
+    const { api } = setup(() => new Response("Bad Gateway", { status: 502 }));
+
+    const error = await unwrap(api.GET("/categories")).catch((e: unknown) => e);
+
+    expect(error).toMatchObject({ kind: "network", status: 502 });
+  });
+
+  it("Should_ThrowNetworkError_When_ProxyReturns500WithoutProblem", async () => {
+    const { api } = setup(() => new Response("", { status: 500 }));
+
+    const error = await unwrap(api.GET("/categories")).catch((e: unknown) => e);
+
+    expect(error).toMatchObject({ kind: "network", status: 500 });
+  });
+
+  it("Should_KeepProblem_When_ServerReturns500WithProblemDetails", async () => {
+    const { api } = setup(() => json(500, { status: 500, title: "Unexpected" }));
+
+    const error = await unwrap(api.GET("/categories")).catch((e: unknown) => e);
+
+    expect(error).toMatchObject({ kind: "problem", status: 500 });
+  });
+
+  it("Should_CallOnUnauthorized_When_TokenExpiredDuringSession", async () => {
+    const storage = new Map<string, string>();
+    Object.defineProperty(globalThis, "localStorage", {
+      value: {
+        getItem: (k: string) => storage.get(k) ?? null,
+        setItem: (k: string, v: string) => storage.set(k, v),
+        removeItem: (k: string) => storage.delete(k),
+      },
+      configurable: true,
+    });
+    writeToken("expired", new Date(Date.now() - 1000).toISOString());
+    const onUnauthorized = vi.fn();
+    configureAuth({ getToken: readStoredToken, onUnauthorized });
+    const api = createApi({
+      baseUrl: "http://api.test",
+      fetch: async () => new Response(null, { status: 401 }),
+    });
+
+    await unwrap(api.GET("/users/me")).catch(() => undefined);
+
+    expect(onUnauthorized).toHaveBeenCalledOnce();
   });
 
   it("Should_MapValidationErrors_When_ResponseIs400", async () => {

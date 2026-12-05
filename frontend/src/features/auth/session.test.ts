@@ -15,7 +15,10 @@ class MemoryStorage {
 }
 
 beforeEach(() => {
-  Object.defineProperty(globalThis, "localStorage", { value: new MemoryStorage(), configurable: true });
+  Object.defineProperty(globalThis, "localStorage", {
+    value: new MemoryStorage(),
+    configurable: true,
+  });
 });
 
 describe("session", () => {
