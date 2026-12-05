@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { Schemas } from "../../shared/api/client";
 import { toLatLng } from "../location/coords";
-import { fromEvent, toEventRequest, validateDraft, type EventDraft } from "./form";
+import { ApiError } from "../../shared/api/client";
+import {
+  fromEvent,
+  serverFieldError,
+  toEventRequest,
+  validateDraft,
+  type EventDraft,
+} from "./form";
 
 const draft: EventDraft = {
   categoryId: "019a9c40-0000-7000-8000-000000000005",
@@ -45,6 +52,29 @@ describe("fromEvent", () => {
       title: "Bieganie po Błoniach",
       description: "Spokojne 5 km.",
     });
+  });
+});
+
+describe("serverFieldError", () => {
+  it("Should_PinCapacityBelowAccepted_To_CapacityField", () => {
+    const error = new ApiError({
+      kind: "problem",
+      status: 409,
+      code: "Event.CapacityBelowAccepted",
+    });
+
+    expect(serverFieldError(error, "capacity")).toContain("Limit miejsc nie może być mniejszy");
+    expect(serverFieldError(error, "title")).toBeUndefined();
+  });
+
+  it("Should_UseFieldErrors_When_ValidationFailed", () => {
+    const error = new ApiError({
+      kind: "problem",
+      status: 400,
+      fieldErrors: { StartsAt: ["past"] },
+    });
+
+    expect(serverFieldError(error, "startsAt")).toBe("Data i godzina muszą być w przyszłości.");
   });
 });
 

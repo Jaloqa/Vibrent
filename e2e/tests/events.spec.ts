@@ -3,6 +3,7 @@ import path from "node:path";
 import {
   API_URL,
   createEventViaApi,
+  decideViaApi,
   dateInput,
   getEventViaApi,
   inDays,
@@ -104,6 +105,27 @@ test("Should_EditEvent", async ({ page, request }) => {
     capacity: number;
   };
   expect(updated).toMatchObject({ title: "Zmieniony tytuł", capacity: 10 });
+});
+
+test("Should_ShowCapacityError_When_LimitBelowAcceptedParticipants", async ({ page, request }) => {
+  const organizer = await registerViaApi(request, "Organizer");
+  const event = await createEventViaApi(request, organizer.token, { capacity: 3 });
+  for (const name of ["Pierwsza", "Druga"]) {
+    const participant = await registerViaApi(request, name);
+    const { applicationId } = await likeViaApi(request, participant.token, event.id);
+    await decideViaApi(request, organizer.token, applicationId, "Accepted");
+  }
+  await signIn(page, organizer);
+
+  await page.goto(`/#/app/event/${event.id}/edit`);
+  await page.getByRole("button", { name: "Dalej" }).click();
+  await page.getByLabel("Limit miejsc").fill("1");
+  await page.getByRole("button", { name: "Dalej" }).click();
+  await page.getByRole("button", { name: "Dalej" }).click();
+  await page.getByRole("button", { name: "Zapisz zmiany" }).click();
+
+  await expect(page.getByLabel("Limit miejsc")).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("Limit miejsc nie może być mniejszy niż liczba zaakceptowanych");
 });
 
 test("Should_CancelAndDeleteOwnEvent", async ({ page, request }) => {
