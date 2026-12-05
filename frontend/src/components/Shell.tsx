@@ -13,6 +13,7 @@ import { useNotifications } from "../features/applications/useNotifications";
 import { useAuth } from "../features/auth/AuthProvider";
 import { goBack, navigate } from "../lib/router";
 import { useMe } from "../store";
+import { DEMO_ENABLED } from "../features/demo/flags";
 import { DemoPanel } from "./DemoPanel";
 import { Avatar, cx, IconButton, Logo } from "./ui";
 
@@ -125,7 +126,9 @@ export function AppShell({
               aria-current={path === "/app/admin" ? "page" : undefined}
               className={cx(
                 "flex min-h-12 items-center gap-3 rounded-2xl px-4 text-[0.9375rem] font-bold transition",
-                path === "/app/admin" ? "bg-brand-50 text-brand-700" : "text-ink-800 hover:bg-ink-100",
+                path === "/app/admin"
+                  ? "bg-brand-50 text-brand-700"
+                  : "text-ink-800 hover:bg-ink-100",
               )}
             >
               <ShieldCheck className="size-5" /> Administracja
@@ -136,15 +139,17 @@ export function AppShell({
           {me && (
             <button
               type="button"
-              onClick={() => setDemoOpen(true)}
+              onClick={() => (DEMO_ENABLED ? setDemoOpen(true) : navigate("/app/profile"))}
               className="flex items-center gap-3 rounded-2xl bg-paper p-3 text-left ring-1 ring-ink-200 hover:ring-ink-300"
             >
               <Avatar src={me.photo} alt="" size={40} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold">{me.name}</span>
-                <span className="block truncate text-xs text-ink-600">Konto demo · zmień</span>
+                <span className="block truncate text-xs text-ink-600">
+                  {DEMO_ENABLED ? "Konto demo · zmień" : "Twój profil"}
+                </span>
               </span>
-              <FlaskConical className="size-4 text-ink-600" aria-hidden />
+              {DEMO_ENABLED && <FlaskConical className="size-4 text-ink-600" aria-hidden />}
             </button>
           )}
           <p className="px-1 text-xs leading-relaxed text-ink-600">
@@ -202,20 +207,24 @@ export function AppShell({
         </nav>
       )}
 
-      <button
-        type="button"
-        onClick={() => setDemoOpen(true)}
-        className={cx(
-          "fixed right-3 z-40 flex min-h-11 items-center gap-1.5 rounded-full bg-ink-950 px-3.5 text-[0.8125rem] font-bold text-white shadow-float ring-2 ring-white transition hover:bg-ink-800",
-          hideNav ? "bottom-[6.5rem] lg:bottom-28" : "bottom-[5.5rem] lg:bottom-6",
-          "lg:right-6",
-        )}
-        aria-label="Otwórz panel demo: przełącz konto i symulacje"
-      >
-        <FlaskConical className="size-4" aria-hidden />
-        Demo{me ? `: ${me.name}` : ""}
-      </button>
-      <DemoPanel open={demoOpen} onClose={() => setDemoOpen(false)} />
+      {DEMO_ENABLED && (
+        <>
+          <button
+            type="button"
+            onClick={() => setDemoOpen(true)}
+            className={cx(
+              "fixed right-3 z-40 flex min-h-11 items-center gap-1.5 rounded-full bg-ink-950 px-3.5 text-[0.8125rem] font-bold text-white shadow-float ring-2 ring-white transition hover:bg-ink-800",
+              hideNav ? "bottom-[6.5rem] lg:bottom-28" : "bottom-[5.5rem] lg:bottom-6",
+              "lg:right-6",
+            )}
+            aria-label="Otwórz panel demo: przełącz konto i symulacje"
+          >
+            <FlaskConical className="size-4" aria-hidden />
+            Demo{me ? `: ${me.name}` : ""}
+          </button>
+          <DemoPanel open={demoOpen} onClose={() => setDemoOpen(false)} />
+        </>
+      )}
     </div>
   );
 }

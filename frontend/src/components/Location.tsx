@@ -5,6 +5,7 @@ import type { UserLocation } from "../data/types";
 import { navigate } from "../lib/router";
 import { useMe, useStore } from "../store";
 import { useAuth } from "../features/auth/AuthProvider";
+import { DEMO_ENABLED } from "../features/demo/flags";
 import { DemoPanel } from "./DemoPanel";
 import { Button, cx, Logo, Notice, Sheet, useToast } from "./ui";
 
@@ -156,13 +157,15 @@ export function LocationGate() {
     <div className="flex min-h-dvh flex-col bg-paper">
       <header className="mx-auto flex min-h-16 w-full max-w-lg items-center justify-between px-5">
         <Logo compact />
-        <button
-          type="button"
-          onClick={() => setDemoOpen(true)}
-          className="flex min-h-10 items-center gap-1.5 rounded-full bg-ink-950 px-3.5 text-[0.8125rem] font-bold text-white hover:bg-ink-800"
-        >
-          <FlaskConical className="size-4" aria-hidden /> Demo{me ? `: ${me.name}` : ""}
-        </button>
+        {DEMO_ENABLED && (
+          <button
+            type="button"
+            onClick={() => setDemoOpen(true)}
+            className="flex min-h-10 items-center gap-1.5 rounded-full bg-ink-950 px-3.5 text-[0.8125rem] font-bold text-white hover:bg-ink-800"
+          >
+            <FlaskConical className="size-4" aria-hidden /> Demo{me ? `: ${me.name}` : ""}
+          </button>
+        )}
       </header>
       <main
         id="main"
@@ -229,7 +232,7 @@ export function LocationGate() {
           <LogOut className="size-4" aria-hidden /> Wyloguj
         </button>
       </main>
-      <DemoPanel open={demoOpen} onClose={() => setDemoOpen(false)} />
+      {DEMO_ENABLED && <DemoPanel open={demoOpen} onClose={() => setDemoOpen(false)} />}
     </div>
   );
 }
