@@ -10,7 +10,8 @@ describe("categoryStyle", () => {
   });
 
   it("Should_UseLocalPhotos_When_CategoryKnown", () => {
-    for (const id of SEEDED_CATEGORY_IDS) expect(categoryStyle(id).photo).toMatch(/^\/categories\/.+\.jpg$/);
+    for (const id of SEEDED_CATEGORY_IDS)
+      expect(categoryStyle(id).photo).toMatch(/^\/categories\/.+\.jpg$/);
   });
 
   it("Should_MatchByName_When_IdMissing", () => {

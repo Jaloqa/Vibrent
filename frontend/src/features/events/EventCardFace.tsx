@@ -43,7 +43,11 @@ export function CategoryBadge({
         className,
       )}
     >
-      <Icon className="size-3.5" strokeWidth={2.5} style={onDark ? { color: style.solid } : undefined} />
+      <Icon
+        className="size-3.5"
+        strokeWidth={2.5}
+        style={onDark ? { color: style.solid } : undefined}
+      />
       {categoryName}
     </span>
   );
@@ -78,14 +82,18 @@ export function EventCardFace({ card, photo }: { card: EventCardData; photo?: st
             <span className="shrink-0 text-white/75">· {card.distanceKm.toFixed(1)} km</span>
           )}
         </p>
-        <p className="line-clamp-2 text-[0.9375rem] leading-snug text-white/85">{card.description}</p>
+        <p className="line-clamp-2 text-[0.9375rem] leading-snug text-white/85">
+          {card.description}
+        </p>
         <div className="flex items-center gap-3 border-t border-white/15 pt-3">
           <span className="flex size-10 items-center justify-center rounded-full bg-white/15 font-extrabold ring-2 ring-white/60">
             {card.organizerName.charAt(0).toUpperCase()}
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[0.9375rem] font-bold">{card.organizerName}</p>
-            <p className="truncate text-xs text-white/75">Organizator · {card.capacity} miejsc łącznie</p>
+            <p className="truncate text-xs text-white/75">
+              Organizator · {card.capacity} miejsc łącznie
+            </p>
           </div>
         </div>
       </div>

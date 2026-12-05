@@ -15,7 +15,8 @@ interface Reply {
 async function call(method: string, path: string, token?: string, body?: unknown): Promise<Reply> {
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (body !== undefined && !(body instanceof FormData)) headers["Content-Type"] = "application/json";
+  if (body !== undefined && !(body instanceof FormData))
+    headers["Content-Type"] = "application/json";
   const response = await fetch(`${API}${path}`, {
     method,
     headers,
@@ -26,21 +27,32 @@ async function call(method: string, path: string, token?: string, body?: unknown
 }
 
 function expectOk(reply: Reply, what: string) {
-  if (reply.status >= 300) throw new Error(`${what}: HTTP ${reply.status} ${JSON.stringify(reply.body)}`);
+  if (reply.status >= 300)
+    throw new Error(`${what}: HTTP ${reply.status} ${JSON.stringify(reply.body)}`);
   return reply.body;
 }
 
 async function account(email: string, displayName: string): Promise<string> {
-  const registered = await call("POST", "/auth/register", undefined, { email, password: DEMO_PASSWORD, displayName });
+  const registered = await call("POST", "/auth/register", undefined, {
+    email,
+    password: DEMO_PASSWORD,
+    displayName,
+  });
   if (registered.status === 201) return registered.body.accessToken;
   if (registered.body?.code !== "Auth.EmailTaken") expectOk(registered, `register ${email}`);
-  return expectOk(await call("POST", "/auth/login", undefined, { email, password: DEMO_PASSWORD }), `login ${email}`)
-    .accessToken;
+  return expectOk(
+    await call("POST", "/auth/login", undefined, { email, password: DEMO_PASSWORD }),
+    `login ${email}`,
+  ).accessToken;
 }
 
 async function image(file: string): Promise<FormData> {
   const form = new FormData();
-  form.append("file", new Blob([await readFile(new URL(file, IMAGES_DIR))], { type: "image/jpeg" }), file);
+  form.append(
+    "file",
+    new Blob([await readFile(new URL(file, IMAGES_DIR))], { type: "image/jpeg" }),
+    file,
+  );
   return form;
 }
 
@@ -50,8 +62,20 @@ function grantAdmin(email: string): boolean {
   try {
     execFileSync(
       "docker",
-      ["compose", "exec", "-T", "db", "psql", "-U", user, "-d", db, "-q", "-c",
-        `UPDATE "Users" SET "Role" = 'Admin' WHERE "Email" = '${email}';`],
+      [
+        "compose",
+        "exec",
+        "-T",
+        "db",
+        "psql",
+        "-U",
+        user,
+        "-d",
+        db,
+        "-q",
+        "-c",
+        `UPDATE "Users" SET "Role" = 'Admin' WHERE "Email" = '${email}';`,
+      ],
       { cwd: REPO_ROOT, stdio: "ignore" },
     );
     return true;
@@ -64,9 +88,20 @@ const tokens = new Map<string, string>();
 for (const user of SEED_USERS) {
   const token = await account(user.email, user.displayName);
   tokens.set(user.key, token);
-  expectOk(await call("PUT", "/users/me", token, { displayName: user.displayName, bio: user.bio.slice(0, 500), city: "Kraków" }), `profile ${user.key}`);
+  expectOk(
+    await call("PUT", "/users/me", token, {
+      displayName: user.displayName,
+      bio: user.bio.slice(0, 500),
+      city: "Kraków",
+    }),
+    `profile ${user.key}`,
+  );
   const me = expectOk(await call("GET", "/users/me", token), `me ${user.key}`);
-  if (!me.avatarUrl) expectOk(await call("PUT", "/users/me/avatar", token, await image(user.avatarFile)), `avatar ${user.key}`);
+  if (!me.avatarUrl)
+    expectOk(
+      await call("PUT", "/users/me/avatar", token, await image(user.avatarFile)),
+      `avatar ${user.key}`,
+    );
   console.log(`user  ${user.email}`);
 }
 
@@ -74,14 +109,20 @@ const eventIds = new Map<string, string>();
 let created = 0;
 for (const event of seedEvents()) {
   const token = tokens.get(event.organizer)!;
-  const mine = expectOk(await call("GET", "/events/mine?pageSize=100", token), `events of ${event.organizer}`);
+  const mine = expectOk(
+    await call("GET", "/events/mine?pageSize=100", token),
+    `events of ${event.organizer}`,
+  );
   const existing = mine.items.find((e: { title: string }) => e.title === event.request.title);
   if (existing) {
     eventIds.set(event.key, existing.id);
     continue;
   }
   const saved = expectOk(await call("POST", "/events", token, event.request), `event ${event.key}`);
-  expectOk(await call("PUT", `/events/${saved.id}/image`, token, await image(event.imageFile)), `image ${event.key}`);
+  expectOk(
+    await call("PUT", `/events/${saved.id}/image`, token, await image(event.imageFile)),
+    `image ${event.key}`,
+  );
   eventIds.set(event.key, saved.id);
   created++;
   console.log(`event ${event.request.title}`);
@@ -90,23 +131,37 @@ for (const event of seedEvents()) {
 const organizerOf = new Map(seedEvents().map((e) => [e.key, e.organizer]));
 for (const like of LIKES) {
   const eventId = eventIds.get(like.event)!;
-  const swipe = await call("POST", `/events/${eventId}/swipe`, tokens.get(like.user), { decision: "Like" });
-  if (swipe.status >= 300 && swipe.body?.code !== "Swipe.AlreadySwiped") expectOk(swipe, `like ${like.user}`);
+  const swipe = await call("POST", `/events/${eventId}/swipe`, tokens.get(like.user), {
+    decision: "Like",
+  });
+  if (swipe.status >= 300 && swipe.body?.code !== "Swipe.AlreadySwiped")
+    expectOk(swipe, `like ${like.user}`);
   if (!like.accept) continue;
   const organizerToken = tokens.get(organizerOf.get(like.event)!)!;
-  const applications = expectOk(await call("GET", `/events/${eventId}/applications?pageSize=100`, organizerToken), "applications");
+  const applications = expectOk(
+    await call("GET", `/events/${eventId}/applications?pageSize=100`, organizerToken),
+    "applications",
+  );
   const applicant = SEED_USERS.find((u) => u.key === like.user)!;
   const application = applications.items.find(
-    (a: { applicant: { displayName: string }; status: string }) => a.applicant.displayName === applicant.displayName,
+    (a: { applicant: { displayName: string }; status: string }) =>
+      a.applicant.displayName === applicant.displayName,
   );
   if (application?.status === "Pending")
-    expectOk(await call("PATCH", `/applications/${application.id}`, organizerToken, { status: "Accepted" }), "accept");
+    expectOk(
+      await call("PATCH", `/applications/${application.id}`, organizerToken, {
+        status: "Accepted",
+      }),
+      "accept",
+    );
 }
 
 await account(ADMIN.email, ADMIN.displayName);
 const adminGranted = grantAdmin(ADMIN.email);
 
-console.log(`\nSeed finished: ${SEED_USERS.length} users, ${created} new events (${eventIds.size} total).`);
+console.log(
+  `\nSeed finished: ${SEED_USERS.length} users, ${created} new events (${eventIds.size} total).`,
+);
 console.log(`Demo password: ${DEMO_PASSWORD}`);
 console.log(
   adminGranted

@@ -701,4 +701,3 @@ export const DEMO_MEETINGS: Meeting[] = [
     matchSeenBy: ["u_zosia", "u_ania"],
   }),
 ];
-

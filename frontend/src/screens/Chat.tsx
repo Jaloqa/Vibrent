@@ -22,11 +22,16 @@ export function Chat({ id }: { id: string }) {
     return (
       <>
         <TopBar title="Czat" />
-        {loading ? <Skeleton className="mx-4 mt-4 h-60" /> : <EmptyState icon={<Lock className="size-9" />} title="Nie znaleziono wydarzenia" />}
+        {loading ? (
+          <Skeleton className="mx-4 mt-4 h-60" />
+        ) : (
+          <EmptyState icon={<Lock className="size-9" />} title="Nie znaleziono wydarzenia" />
+        )}
       </>
     );
 
-  const allowed = event.organizerId === profile?.id || applications?.items.some((a) => a.eventId === id);
+  const allowed =
+    event.organizerId === profile?.id || applications?.items.some((a) => a.eventId === id);
   if (!allowed)
     return (
       <>
@@ -34,7 +39,9 @@ export function Chat({ id }: { id: string }) {
         <EmptyState
           icon={<Lock className="size-9" />}
           title="Czat jest dostępny po akceptacji"
-          actions={<Button onClick={() => navigate(`/app/meeting/${id}`)}>Wróć do wydarzenia</Button>}
+          actions={
+            <Button onClick={() => navigate(`/app/meeting/${id}`)}>Wróć do wydarzenia</Button>
+          }
         >
           Rozmawiać mogą organizator i zaakceptowani uczestnicy.
         </EmptyState>
@@ -54,16 +61,22 @@ export function Chat({ id }: { id: string }) {
     <div className="flex min-h-dvh flex-col">
       <TopBar title="Czat wydarzenia" sub={event.title} />
       <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-3 px-4 pt-4">
-        <DemoBadge>Czat demonstracyjny – wiadomości zapisują się tylko w tej przeglądarce</DemoBadge>
+        <DemoBadge>
+          Czat demonstracyjny – wiadomości zapisują się tylko w tej przeglądarce
+        </DemoBadge>
         {messages.length === 0 && (
-          <p className="py-10 text-center text-[0.9375rem] text-ink-600">Napisz pierwszą wiadomość do grupy.</p>
+          <p className="py-10 text-center text-[0.9375rem] text-ink-600">
+            Napisz pierwszą wiadomość do grupy.
+          </p>
         )}
         <ul className="flex flex-col gap-2" aria-label="Wiadomości">
           {messages.map((m) => (
             <li key={m.id} className="flex items-end justify-end gap-2">
               <div className="max-w-[80%] rounded-3xl rounded-br-md bg-brand-600 px-4 py-2.5 text-white">
                 <p className="text-[0.9375rem] leading-snug">{m.text}</p>
-                <p className="mt-0.5 text-right text-[0.6875rem] text-white/75">{time.format(new Date(m.at))}</p>
+                <p className="mt-0.5 text-right text-[0.6875rem] text-white/75">
+                  {time.format(new Date(m.at))}
+                </p>
               </div>
               <Avatar src={me.photo} alt={me.name} size={28} />
             </li>
@@ -82,7 +95,12 @@ export function Chat({ id }: { id: string }) {
             onChange={(e) => setText(e.target.value)}
             placeholder="Napisz wiadomość…"
           />
-          <Button type="submit" aria-label="Wyślij" icon={<Send className="size-5" />} disabled={!text.trim()} />
+          <Button
+            type="submit"
+            aria-label="Wyślij"
+            icon={<Send className="size-5" />}
+            disabled={!text.trim()}
+          />
         </div>
       </form>
     </div>

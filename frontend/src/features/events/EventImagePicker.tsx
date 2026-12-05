@@ -38,7 +38,12 @@ export function EventImagePicker({
             />
           </label>
           {value && (
-            <Button size="sm" variant="ghost" icon={<Trash2 className="size-4" />} onClick={() => onChange("")}>
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<Trash2 className="size-4" />}
+              onClick={() => onChange("")}
+            >
               Usuń zdjęcie
             </Button>
           )}

@@ -35,7 +35,9 @@ export function Finished({ id }: { id: string }) {
       <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 pt-4 lg:px-8">
         <DemoBadge>Oceny są funkcją demonstracyjną – nie trafiają na serwer</DemoBadge>
         <h1 className="text-2xl font-extrabold">{event.title}</h1>
-        <p className="text-sm text-ink-700">{formatStartsAt(event.startsAt)} · {event.address}</p>
+        <p className="text-sm text-ink-700">
+          {formatStartsAt(event.startsAt)} · {event.address}
+        </p>
         {event.status !== "Finished" && (
           <Notice tone="info">Ocenić można dopiero zakończone wydarzenie.</Notice>
         )}
@@ -53,23 +55,39 @@ export function Finished({ id }: { id: string }) {
                 onClick={() => setRating(n)}
                 className="flex size-11 items-center justify-center rounded-full hover:bg-amber-50 disabled:opacity-40"
               >
-                <Star className={cx("size-7", n <= rating ? "fill-amber-400 text-amber-500" : "text-ink-300")} />
+                <Star
+                  className={cx(
+                    "size-7",
+                    n <= rating ? "fill-amber-400 text-amber-500" : "text-ink-300",
+                  )}
+                />
               </button>
             ))}
           </div>
           <Button
             className="mt-4"
             disabled={!rating}
-            onClick={() => toast("Dziękujemy za ocenę!", { tone: "success", sub: "Wersja demonstracyjna" })}
+            onClick={() =>
+              toast("Dziękujemy za ocenę!", { tone: "success", sub: "Wersja demonstracyjna" })
+            }
           >
             Zapisz ocenę
           </Button>
         </section>
-        <Button variant="ghost" icon={<Flag className="size-4" />} onClick={() => setReportOpen(true)}>
+        <Button
+          variant="ghost"
+          icon={<Flag className="size-4" />}
+          onClick={() => setReportOpen(true)}
+        >
           Zgłoś problem z wydarzeniem
         </Button>
       </div>
-      <ReportSheet open={reportOpen} onClose={() => setReportOpen(false)} kind="meeting" meetingId={event.id} />
+      <ReportSheet
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        kind="meeting"
+        meetingId={event.id}
+      />
     </div>
   );
 }

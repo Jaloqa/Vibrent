@@ -109,14 +109,15 @@ export function Organizer({ id }: { id: string }) {
           <h1 className="mt-3 text-2xl font-extrabold">{e.title}</h1>
           <ul className="mt-3 flex flex-col gap-1.5 text-sm text-ink-800">
             <li className="flex items-center gap-2">
-              <CalendarClock className="size-4 text-brand-600" aria-hidden /> {formatStartsAt(e.startsAt)}
+              <CalendarClock className="size-4 text-brand-600" aria-hidden />{" "}
+              {formatStartsAt(e.startsAt)}
             </li>
             <li className="flex items-center gap-2">
               <MapPin className="size-4 text-brand-600" aria-hidden /> {e.address}
             </li>
             <li className="flex items-center gap-2" data-testid="seats">
-              <Users className="size-4 text-brand-600" aria-hidden /> {freeSeatsLabel(e.freeSeats)} ·{" "}
-              {participantsLabel(e.acceptedCount, e.capacity)}
+              <Users className="size-4 text-brand-600" aria-hidden /> {freeSeatsLabel(e.freeSeats)}{" "}
+              · {participantsLabel(e.acceptedCount, e.capacity)}
             </li>
           </ul>
           <div className="mt-4">
@@ -129,7 +130,8 @@ export function Organizer({ id }: { id: string }) {
 
         {e.status === "Active" && e.freeSeats === 0 && (
           <Notice tone="warn" title="Komplet uczestników">
-            Wszystkie miejsca są zajęte – kolejnych zgłoszeń nie da się zaakceptować, dopóki ktoś się nie wycofa.
+            Wszystkie miejsca są zajęte – kolejnych zgłoszeń nie da się zaakceptować, dopóki ktoś
+            się nie wycofa.
           </Notice>
         )}
 
@@ -150,8 +152,15 @@ export function Organizer({ id }: { id: string }) {
               </SectionLabel>
               <ul className="mt-2 flex flex-col gap-2">
                 {group.map((a) => (
-                  <li key={a.id} className="flex flex-wrap items-center gap-3 rounded-3xl bg-white p-3.5 ring-1 ring-ink-200">
-                    <Avatar src={mediaUrl(a.applicant.avatarUrl) ?? ""} alt={a.applicant.displayName} size={48} />
+                  <li
+                    key={a.id}
+                    className="flex flex-wrap items-center gap-3 rounded-3xl bg-white p-3.5 ring-1 ring-ink-200"
+                  >
+                    <Avatar
+                      src={mediaUrl(a.applicant.avatarUrl) ?? ""}
+                      alt={a.applicant.displayName}
+                      size={48}
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-bold">{a.applicant.displayName}</p>
                       <p className="truncate text-[0.8125rem] text-ink-600">

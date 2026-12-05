@@ -9,5 +9,7 @@ async function download(url: string, file: string) {
 }
 
 await mkdir(IMAGES_DIR, { recursive: true });
-for (const user of SEED_USERS) await download(unsplash(user.photo, "crop=faces&w=400&h=400"), user.avatarFile);
-for (const event of seedEvents()) await download(unsplash(event.photo, "w=1200&h=800"), event.imageFile);
+for (const user of SEED_USERS)
+  await download(unsplash(user.photo, "crop=faces&w=400&h=400"), user.avatarFile);
+for (const event of seedEvents())
+  await download(unsplash(event.photo, "w=1200&h=800"), event.imageFile);

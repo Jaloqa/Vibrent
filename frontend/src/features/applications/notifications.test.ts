@@ -52,7 +52,10 @@ describe("deriveNotifications", () => {
   });
 
   it("Should_NotifyOncePerEventWithPendingApplications", () => {
-    const result = deriveNotifications({ myApplications: [], myEvents: [myEvent("x", 3), myEvent("y", 0)] });
+    const result = deriveNotifications({
+      myApplications: [],
+      myEvents: [myEvent("x", 3), myEvent("y", 0)],
+    });
 
     expect(result).toHaveLength(1);
     expect(result[0]).toMatchObject({ type: "pending", link: "/app/organize/x" });
@@ -68,10 +71,16 @@ describe("deriveNotifications", () => {
 
   it("Should_SortNewestFirst", () => {
     const result = deriveNotifications({
-      myApplications: [myApp("old", "Accepted", "2026-12-01T09:00:00Z"), myApp("new", "Rejected", "2026-12-02T09:00:00Z")],
+      myApplications: [
+        myApp("old", "Accepted", "2026-12-01T09:00:00Z"),
+        myApp("new", "Rejected", "2026-12-02T09:00:00Z"),
+      ],
       myEvents: [],
     });
 
-    expect(result.map((n) => n.id)).toEqual([expect.stringContaining("new"), expect.stringContaining("old")]);
+    expect(result.map((n) => n.id)).toEqual([
+      expect.stringContaining("new"),
+      expect.stringContaining("old"),
+    ]);
   });
 });

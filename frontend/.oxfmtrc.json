@@ -1,0 +1,3 @@
+{
+  "ignorePatterns": ["src/shared/api/schema.ts"]
+}

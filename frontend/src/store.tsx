@@ -80,7 +80,14 @@ export type Action =
   | { type: "set_map_error"; value: boolean }
   | { type: "reset" }
   | { type: "chat_message"; eventId: string; text: string; id: string }
-  | { type: "report"; kind: ReportKind; meetingId?: string; targetId?: string; reason: string; id: string }
+  | {
+      type: "report";
+      kind: ReportKind;
+      meetingId?: string;
+      targetId?: string;
+      reason: string;
+      id: string;
+    }
   | { type: "block"; targetId: string };
 
 let counter = 0;
@@ -114,10 +121,20 @@ export function reducer(s: State, a: Action): State {
     case "set_map_error":
       return { ...s, mapError: a.value };
     case "reset":
-      return { ...initialState(), currentUserId: s.currentUserId, users: [...initialState().users, ...s.users.filter((u) => u.id === me)] };
+      return {
+        ...initialState(),
+        currentUserId: s.currentUserId,
+        users: [...initialState().users, ...s.users.filter((u) => u.id === me)],
+      };
     case "chat_message":
       return me
-        ? { ...s, messages: [...s.messages, { id: a.id, meetingId: a.eventId, fromId: me, text: a.text, at: Date.now() }] }
+        ? {
+            ...s,
+            messages: [
+              ...s.messages,
+              { id: a.id, meetingId: a.eventId, fromId: me, text: a.text, at: Date.now() },
+            ],
+          }
         : s;
     case "report":
       return me
@@ -139,7 +156,12 @@ export function reducer(s: State, a: Action): State {
           }
         : s;
     case "block":
-      return me ? { ...s, blocked: { ...s.blocked, [me]: [...new Set([...(s.blocked[me] ?? []), a.targetId])] } } : s;
+      return me
+        ? {
+            ...s,
+            blocked: { ...s.blocked, [me]: [...new Set([...(s.blocked[me] ?? []), a.targetId])] },
+          }
+        : s;
   }
 }
 
@@ -180,7 +202,8 @@ export function useStore() {
 }
 
 export const venueById = (id: string): Venue => VENUES.find((v) => v.id === id) ?? VENUES[0];
-export const venueOf = (m: Pick<Meeting, "venueId" | "customVenue">): Venue => m.customVenue ?? venueById(m.venueId);
+export const venueOf = (m: Pick<Meeting, "venueId" | "customVenue">): Venue =>
+  m.customVenue ?? venueById(m.venueId);
 export const findUser = (s: State, id?: string | null) => s.users.find((u) => u.id === id);
 
 export function useMe(): User | undefined {
@@ -195,4 +218,3 @@ export function distanceTo(me: User, venue: Venue): number | null {
   if (me.location.city !== venue.city) return null;
   return straightDistance(me.location, venue);
 }
-

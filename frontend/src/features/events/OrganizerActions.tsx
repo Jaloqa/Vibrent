@@ -40,7 +40,12 @@ export function OrganizerActions({
   return (
     <div className="flex flex-col gap-2">
       {showPanelLink && (
-        <Button block size="lg" icon={<Users className="size-5" />} onClick={() => navigate(`/app/organize/${event.id}`)}>
+        <Button
+          block
+          size="lg"
+          icon={<Users className="size-5" />}
+          onClick={() => navigate(`/app/organize/${event.id}`)}
+        >
           Panel organizatora
         </Button>
       )}
@@ -53,10 +58,19 @@ export function OrganizerActions({
         >
           Edytuj
         </Button>
-        <Button variant="secondary" icon={<Ban className="size-4" />} disabled={!active} onClick={() => setConfirm("cancel")}>
+        <Button
+          variant="secondary"
+          icon={<Ban className="size-4" />}
+          disabled={!active}
+          onClick={() => setConfirm("cancel")}
+        >
           Odwołaj
         </Button>
-        <Button variant="ghost" icon={<Trash2 className="size-4" />} onClick={() => setConfirm("delete")}>
+        <Button
+          variant="ghost"
+          icon={<Trash2 className="size-4" />}
+          onClick={() => setConfirm("delete")}
+        >
           Usuń
         </Button>
       </div>

@@ -129,7 +129,9 @@ export function Onboarding() {
         });
         profile = (await saveAvatar(f.photo, "")) ?? profile;
       } catch (err) {
-        toast(`Konto założone, ale nie zapisano profilu: ${problemMessage(err)}`, { tone: "error" });
+        toast(`Konto założone, ale nie zapisano profilu: ${problemMessage(err)}`, {
+          tone: "error",
+        });
       }
       setProfile(profile);
       dispatch({
@@ -155,7 +157,8 @@ export function Onboarding() {
       });
       return true;
     } catch (err) {
-      const message = fieldMessage(err, "email") ?? fieldMessage(err, "password") ?? problemMessage(err);
+      const message =
+        fieldMessage(err, "email") ?? fieldMessage(err, "password") ?? problemMessage(err);
       if (err instanceof ApiError && (err.code === "Auth.EmailTaken" || err.status === 400)) {
         setAccountError(message);
         setStep(0);

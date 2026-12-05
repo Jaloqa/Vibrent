@@ -21,14 +21,20 @@ export function MyMeetings({ tab }: { tab?: string }) {
   const applications = useMyApplications();
   const events = useMyEvents();
   const counts = {
-    zgloszenia: applications.data?.items.filter((a) => a.status === "Pending" || a.status === "Accepted").length ?? 0,
+    zgloszenia:
+      applications.data?.items.filter((a) => a.status === "Pending" || a.status === "Accepted")
+        .length ?? 0,
     organizuje: events.data?.items.filter((e) => e.status === "Active").length ?? 0,
   };
 
   return (
     <Page className="pt-5 lg:pt-10">
       <h1 className="text-3xl font-extrabold lg:text-4xl">Moje wydarzenia</h1>
-      <div role="tablist" aria-label="Rodzaje wydarzeń" className="no-scrollbar -mx-4 mt-5 flex gap-2 overflow-x-auto px-4">
+      <div
+        role="tablist"
+        aria-label="Rodzaje wydarzeń"
+        className="no-scrollbar -mx-4 mt-5 flex gap-2 overflow-x-auto px-4"
+      >
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -38,12 +44,19 @@ export function MyMeetings({ tab }: { tab?: string }) {
             onClick={() => navigate(`/app/meetings/${t.id}`, { replace: true })}
             className={cx(
               "flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-bold transition",
-              active === t.id ? "bg-ink-950 text-white" : "bg-white text-ink-800 ring-1 ring-ink-200 hover:ring-ink-300",
+              active === t.id
+                ? "bg-ink-950 text-white"
+                : "bg-white text-ink-800 ring-1 ring-ink-200 hover:ring-ink-300",
             )}
           >
             {t.label}
             {counts[t.id] > 0 && (
-              <span className={cx("rounded-full px-1.5 text-xs", active === t.id ? "bg-white/20" : "bg-ink-100")}>
+              <span
+                className={cx(
+                  "rounded-full px-1.5 text-xs",
+                  active === t.id ? "bg-white/20" : "bg-ink-100",
+                )}
+              >
                 {counts[t.id]}
               </span>
             )}
@@ -70,7 +83,11 @@ function ApplicationsTab({ query }: { query: ReturnType<typeof useMyApplications
   if (query.loading && !items.length) return <Skeleton className="h-28" />;
   if (query.error !== undefined && !items.length)
     return (
-      <EmptyState icon={<Inbox className="size-9" />} title="Nie udało się wczytać zgłoszeń" actions={<Button onClick={query.reload}>Spróbuj ponownie</Button>}>
+      <EmptyState
+        icon={<Inbox className="size-9" />}
+        title="Nie udało się wczytać zgłoszeń"
+        actions={<Button onClick={query.reload}>Spróbuj ponownie</Button>}
+      >
         {problemMessage(query.error)}
       </EmptyState>
     );
@@ -103,9 +120,14 @@ function ApplicationsTab({ query }: { query: ReturnType<typeof useMyApplications
     <>
       <ul className="flex flex-col gap-3">
         {items.map((a) => {
-          const canWithdraw = (a.status === "Pending" || a.status === "Accepted") && a.eventStatus === "Active";
+          const canWithdraw =
+            (a.status === "Pending" || a.status === "Accepted") && a.eventStatus === "Active";
           return (
-            <li key={a.id} className="rounded-3xl bg-white p-4 ring-1 ring-ink-200" aria-label={a.eventTitle}>
+            <li
+              key={a.id}
+              className="rounded-3xl bg-white p-4 ring-1 ring-ink-200"
+              aria-label={a.eventTitle}
+            >
               <div className="flex flex-wrap items-center gap-2">
                 <StatusPill {...APPLICATION_STATUS[a.status]} />
                 {a.eventStatus !== "Active" && <EventStatePill state={a.eventStatus} />}
@@ -162,7 +184,11 @@ function OrganizedTab({ query }: { query: ReturnType<typeof useMyEvents> }) {
   if (query.loading && !items.length) return <Skeleton className="h-28" />;
   if (query.error !== undefined && !items.length)
     return (
-      <EmptyState icon={<Inbox className="size-9" />} title="Nie udało się wczytać wydarzeń" actions={<Button onClick={query.reload}>Spróbuj ponownie</Button>}>
+      <EmptyState
+        icon={<Inbox className="size-9" />}
+        title="Nie udało się wczytać wydarzeń"
+        actions={<Button onClick={query.reload}>Spróbuj ponownie</Button>}
+      >
         {problemMessage(query.error)}
       </EmptyState>
     );
@@ -192,16 +218,19 @@ function OrganizedTab({ query }: { query: ReturnType<typeof useMyEvents> }) {
               <EventStatePill state={e.status} />
               {e.pendingApplications > 0 && (
                 <span className="rounded-full bg-brand-600 px-2.5 py-1 text-xs font-extrabold text-white">
-                  {e.pendingApplications} {e.pendingApplications === 1 ? "nowe zgłoszenie" : "nowe zgłoszenia"}
+                  {e.pendingApplications}{" "}
+                  {e.pendingApplications === 1 ? "nowe zgłoszenie" : "nowe zgłoszenia"}
                 </span>
               )}
             </div>
             <p className="mt-2 text-lg font-extrabold">{e.title}</p>
             <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-700">
-              <CalendarClock className="size-4" aria-hidden /> {formatStartsAt(e.startsAt)} · {e.categoryName}
+              <CalendarClock className="size-4" aria-hidden /> {formatStartsAt(e.startsAt)} ·{" "}
+              {e.categoryName}
             </p>
             <p className="mt-0.5 flex items-center gap-1.5 text-sm text-ink-700">
-              <Users className="size-4" aria-hidden /> {freeSeatsLabel(e.freeSeats)} · {e.acceptedCount}/{e.capacity}
+              <Users className="size-4" aria-hidden /> {freeSeatsLabel(e.freeSeats)} ·{" "}
+              {e.acceptedCount}/{e.capacity}
             </p>
           </button>
         </li>
