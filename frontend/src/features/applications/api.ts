@@ -7,7 +7,21 @@ export function useMyApplications(status?: Schemas["ApplicationStatus"], pageSiz
   );
 }
 
-export function useEventApplications(eventId: string, status?: Schemas["ApplicationStatus"], pageSize = 100) {
+export function useAcceptedApplications(userId: string | null) {
+  return useQuery(userId ? `applications:mine:accepted:${userId}` : null, () =>
+    unwrap(
+      api.GET("/applications/mine", {
+        params: { query: { status: "Accepted", page: 1, pageSize: 100 } },
+      }),
+    ),
+  );
+}
+
+export function useEventApplications(
+  eventId: string,
+  status?: Schemas["ApplicationStatus"],
+  pageSize = 100,
+) {
   return useQuery(`applications:event:${eventId}:${status ?? "all"}:${pageSize}`, () =>
     unwrap(
       api.GET("/events/{eventId}/applications", {

@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
-import { createEventViaApi, likeViaApi, registerViaApi, signIn, type Account } from "./helpers";
+import { createEventViaApi, decideViaApi, likeViaApi, registerViaApi, signIn, type Account } from "./helpers";
 
 async function openAs(browser: Browser, testInfo: TestInfo, account: Account): Promise<Page> {
   const context = await browser.newContext({ ...testInfo.project.use });
@@ -37,6 +37,26 @@ test("Should_ApplyAcceptAndWithdraw", async ({ page, request, browser }, testInf
   await organizerPage.reload();
   await expect(organizerPage.getByTestId("seats")).toContainText("2 wolne miejsca");
   await expect(organizerPage.getByRole("region", { name: "Wycofane" }).getByText(participant.displayName)).toBeVisible();
+});
+
+test("Should_ShowMatchWithoutRedirectLoop_When_ApplicationListFails", async ({ page, request }) => {
+  const organizer = await registerViaApi(request, "Organizator");
+  const participant = await registerViaApi(request, "Petla");
+  const event = await createEventViaApi(request, organizer.token);
+  const { applicationId } = await likeViaApi(request, participant.token, event.id);
+  await decideViaApi(request, organizer.token, applicationId, "Accepted");
+  let listCalls = 0;
+  await page.route("**/api/applications/mine?**", (route) => {
+    listCalls++;
+    return route.request().url().includes("status=Accepted") ? route.continue() : route.fulfill({ status: 500 });
+  });
+
+  await signIn(page, participant);
+
+  await expect(page.getByRole("heading", { name: "Jesteś na liście!" })).toBeVisible();
+  const settled = listCalls;
+  await page.waitForTimeout(2000);
+  expect(listCalls - settled).toBeLessThan(3);
 });
 
 test("Should_RejectApplication_And_NotifyApplicant", async ({ page, request, browser }, testInfo) => {

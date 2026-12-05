@@ -1,12 +1,9 @@
 import { useEffect } from "react";
-import { api, unwrap } from "../../shared/api/client";
-import { useQuery } from "../../shared/api/useQuery";
+import { useAcceptedApplications } from "./api";
 import { readSeenMatches, unseenAcceptances } from "./match";
 
 export function useUnseenMatch(userId: string | null, path: string) {
-  const { data, reload } = useQuery(userId ? "applications:mine:accepted" : null, () =>
-    unwrap(api.GET("/applications/mine", { params: { query: { status: "Accepted", page: 1, pageSize: 100 } } })),
-  );
+  const { data, reload } = useAcceptedApplications(userId);
   useEffect(() => {
     if (userId && !path.startsWith("/app/match")) reload();
   }, [userId, path, reload]);
