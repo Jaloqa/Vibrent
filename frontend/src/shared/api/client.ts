@@ -77,8 +77,13 @@ export function createApi(options: {
 
 export const api = createApi({ baseUrl: API_BASE });
 
+const GATEWAY_STATUSES = [502, 503, 504];
+
 function toApiError(status: number, body: unknown): ApiError {
-  const problem = (typeof body === "object" && body !== null ? body : {}) as Schemas["ValidationProblem"];
+  const isProblem = typeof body === "object" && body !== null;
+  if (GATEWAY_STATUSES.includes(status) || (status >= 500 && !isProblem))
+    return new ApiError({ kind: "network", status });
+  const problem = (isProblem ? body : {}) as Schemas["ValidationProblem"];
   return new ApiError({
     kind: "problem",
     status,

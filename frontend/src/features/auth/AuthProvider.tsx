@@ -8,8 +8,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { api, ApiError, configureAuth, unwrap, type Schemas } from "../../shared/api/client";
-import { clearToken, readToken, writeToken } from "./session";
+import { api, configureAuth, unwrap, type Schemas } from "../../shared/api/client";
+import { profileLoadFailure } from "./outcome";
+import { clearToken, readStoredToken, readToken, writeToken } from "./session";
 
 export type AuthStatus = "loading" | "anonymous" | "authenticated" | "unavailable";
 
@@ -41,27 +42,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useState(() =>
-    configureAuth({ getToken: readToken, onUnauthorized: () => signOutRef.current() }),
+    configureAuth({ getToken: readStoredToken, onUnauthorized: () => signOutRef.current() }),
   );
 
   const refreshProfile = useCallback(async () => {
     if (!readToken()) {
-      setState({ status: "anonymous" });
+      signOutRef.current();
       return;
     }
     try {
       const profile = await unwrap(api.GET("/users/me"));
       setState({ status: "authenticated", profile });
     } catch (error) {
-      if (!readToken()) setState({ status: "anonymous" });
-      else if (error instanceof ApiError && error.kind === "network")
-        setState((s) => ({ ...s, status: "unavailable" }));
-      else throw error;
+      if (profileLoadFailure(error) === "anonymous") signOutRef.current();
+      else setState((s) => ({ ...s, status: "unavailable" }));
     }
   }, []);
 
   useEffect(() => {
-    if (state.status === "loading") void refreshProfile().catch(() => signOutRef.current());
+    if (state.status === "loading") void refreshProfile();
   }, [state.status, refreshProfile]);
 
   const startSession = useCallback(async (auth: Schemas["AuthResponse"]) => {

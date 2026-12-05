@@ -21,7 +21,8 @@ const CODE_MESSAGES: Record<string, string> = {
   "Event.NotOrganizer": "Tylko organizator może zarządzać tym wydarzeniem.",
   "Event.OwnEvent": "Nie możesz zgłosić się na własne wydarzenie.",
   "Media.NotFound": "Nie znaleziono pliku.",
-  "Media.UnsupportedImage": "Nieobsługiwany format zdjęcia. Wybierz plik JPEG, PNG lub WebP do 5 MB.",
+  "Media.UnsupportedImage":
+    "Nieobsługiwany format zdjęcia. Wybierz plik JPEG, PNG lub WebP do 5 MB.",
   "Swipe.AlreadySwiped": "To wydarzenie zostało już ocenione.",
   "User.CannotBlockAdmin": "Nie można zablokować administratora.",
   "User.NotFound": "Nie znaleziono użytkownika.",
@@ -42,6 +43,7 @@ const SERVER_MESSAGE = "Serwer ma chwilowy problem. Spróbuj ponownie za chwilę
 
 export function problemMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return GENERIC_MESSAGE;
+  if (error.kind === "network") return STATUS_MESSAGES[0];
   if (error.code && CODE_MESSAGES[error.code]) return CODE_MESSAGES[error.code];
   if (error.code && error.title) return error.title;
   if (error.status >= 500) return SERVER_MESSAGE;
