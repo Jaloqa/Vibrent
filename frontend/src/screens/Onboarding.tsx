@@ -21,8 +21,11 @@ import {
   Notice,
   TextArea,
   TextInput,
+  useToast,
 } from "../components/ui";
 import { useAuth } from "../features/auth/AuthProvider";
+import { saveAvatar, updateProfile } from "../features/profile/api";
+import { mediaUrl } from "../shared/api/media";
 import { navigate } from "../lib/router";
 import { ApiError } from "../shared/api/client";
 import { fieldMessage, problemMessage } from "../shared/api/problems";
@@ -53,7 +56,8 @@ function yearsSince(date: string) {
 
 export function Onboarding() {
   const { dispatch } = useStore();
-  const { register } = useAuth();
+  const { register, setProfile } = useAuth();
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [accountError, setAccountError] = useState<string>();
   const [submitError, setSubmitError] = useState<string>();
@@ -111,19 +115,31 @@ export function Onboarding() {
     setBusy(true);
     setSubmitError(undefined);
     try {
-      const profile = await register({
+      const registered = await register({
         email: f.email.trim(),
         password: f.password,
         displayName: f.name.trim(),
       });
+      let profile = registered;
+      try {
+        profile = await updateProfile({
+          displayName: registered.displayName,
+          bio: f.bio.trim(),
+          city: f.location?.city ?? null,
+        });
+        profile = (await saveAvatar(f.photo, "")) ?? profile;
+      } catch (err) {
+        toast(`Konto założone, ale nie zapisano profilu: ${problemMessage(err)}`, { tone: "error" });
+      }
+      setProfile(profile);
       dispatch({
         type: "sync_account",
         account: {
           id: profile.id,
           name: profile.displayName,
-          photo: f.photo,
-          city: f.location?.city,
-          bio: f.bio.trim(),
+          photo: mediaUrl(profile.avatarUrl) ?? "",
+          city: profile.city ?? f.location?.city,
+          bio: profile.bio ?? f.bio.trim(),
           email: profile.email,
         },
       });
