@@ -63,7 +63,11 @@ export function MeetingDetails({ id }: { id: string }) {
         <TopBar title="Wydarzenie" />
         <EmptyState
           icon={<Ban className="size-9" />}
-          title={error instanceof ApiError && error.status === 404 ? "Nie znaleziono wydarzenia" : "Nie udało się wczytać wydarzenia"}
+          title={
+            error instanceof ApiError && error.status === 404
+              ? "Nie znaleziono wydarzenia"
+              : "Nie udało się wczytać wydarzenia"
+          }
           actions={
             <>
               <Button onClick={reload}>Spróbuj ponownie</Button>
@@ -114,7 +118,11 @@ export function MeetingDetails({ id }: { id: string }) {
         </div>
 
         <ul className="mt-5 grid gap-3 sm:grid-cols-2">
-          <InfoRow icon={<CalendarClock className="size-5" />} label="Kiedy" value={formatStartsAt(event.startsAt)} />
+          <InfoRow
+            icon={<CalendarClock className="size-5" />}
+            label="Kiedy"
+            value={formatStartsAt(event.startsAt)}
+          />
           <InfoRow icon={<MapPin className="size-5" />} label="Gdzie" value={event.address} />
           <InfoRow
             icon={<Users className="size-5" />}
@@ -122,7 +130,9 @@ export function MeetingDetails({ id }: { id: string }) {
             value={`${freeSeatsLabel(event.freeSeats)} · ${participantsLabel(event.acceptedCount, event.capacity)}`}
           />
           <InfoRow
-            icon={<span className="font-extrabold">{event.organizerName.charAt(0).toUpperCase()}</span>}
+            icon={
+              <span className="font-extrabold">{event.organizerName.charAt(0).toUpperCase()}</span>
+            }
             label="Organizator"
             value={isMine ? `${event.organizerName} (Ty)` : event.organizerName}
           />
@@ -130,25 +140,43 @@ export function MeetingDetails({ id }: { id: string }) {
 
         <section className="mt-6">
           <SectionLabel>Opis</SectionLabel>
-          <p className="mt-2 whitespace-pre-line text-[1rem] leading-relaxed text-ink-900">{event.description}</p>
+          <p className="mt-2 whitespace-pre-line text-[1rem] leading-relaxed text-ink-900">
+            {event.description}
+          </p>
         </section>
 
         <div className="mt-6 flex flex-wrap gap-2">
-          <Button variant="secondary" icon={<MapIcon className="size-4" />} onClick={() => navigate(`/app/map/${event.id}`)}>
+          <Button
+            variant="secondary"
+            icon={<MapIcon className="size-4" />}
+            onClick={() => navigate(`/app/map/${event.id}`)}
+          >
             Mapa (demo)
           </Button>
           {(isMine || accepted) && (
-            <Button variant="secondary" icon={<MessageCircle className="size-4" />} onClick={() => navigate(`/app/chat/${event.id}`)}>
+            <Button
+              variant="secondary"
+              icon={<MessageCircle className="size-4" />}
+              onClick={() => navigate(`/app/chat/${event.id}`)}
+            >
               Czat (demo)
             </Button>
           )}
           {event.status === "Finished" && (isMine || accepted) && (
-            <Button variant="secondary" icon={<Star className="size-4" />} onClick={() => navigate(`/app/finished/${event.id}`)}>
+            <Button
+              variant="secondary"
+              icon={<Star className="size-4" />}
+              onClick={() => navigate(`/app/finished/${event.id}`)}
+            >
               Oceń (demo)
             </Button>
           )}
           {!isMine && (
-            <Button variant="ghost" icon={<Flag className="size-4" />} onClick={() => setReportOpen(true)}>
+            <Button
+              variant="ghost"
+              icon={<Flag className="size-4" />}
+              onClick={() => setReportOpen(true)}
+            >
               Zgłoś wydarzenie
             </Button>
           )}
@@ -167,7 +195,9 @@ export function MeetingDetails({ id }: { id: string }) {
                 <Button
                   variant="ghost"
                   disabled={busy}
-                  onClick={() => void act(() => withdrawApplication(myApplication.id), "Zgłoszenie wycofane")}
+                  onClick={() =>
+                    void act(() => withdrawApplication(myApplication.id), "Zgłoszenie wycofane")
+                  }
                 >
                   Wycofaj zgłoszenie
                 </Button>
@@ -181,10 +211,14 @@ export function MeetingDetails({ id }: { id: string }) {
             </Notice>
           )}
           {!isMine && event.status === "Cancelled" && (
-            <Notice tone="warn" title="Wydarzenie odwołane">Organizator odwołał to wydarzenie.</Notice>
+            <Notice tone="warn" title="Wydarzenie odwołane">
+              Organizator odwołał to wydarzenie.
+            </Notice>
           )}
           {!isMine && event.status === "Finished" && (
-            <Notice tone="info" title="Wydarzenie zakończone">To wydarzenie już się odbyło.</Notice>
+            <Notice tone="info" title="Wydarzenie zakończone">
+              To wydarzenie już się odbyło.
+            </Notice>
           )}
 
           {canApply && (
@@ -194,7 +228,10 @@ export function MeetingDetails({ id }: { id: string }) {
               disabled={busy}
               icon={<Hourglass className="size-5" />}
               onClick={() =>
-                void act(() => swipeEvent(event.id, "Like"), "Zgłoszenie wysłane. Czekamy na decyzję organizatora.")
+                void act(
+                  () => swipeEvent(event.id, "Like"),
+                  "Zgłoszenie wysłane. Czekamy na decyzję organizatora.",
+                )
               }
             >
               Chcę dołączyć
@@ -202,7 +239,11 @@ export function MeetingDetails({ id }: { id: string }) {
           )}
 
           {isAdmin && !isMine && event.status === "Active" && (
-            <Button variant="destructive" icon={<ShieldAlert className="size-4" />} onClick={() => setAdminConfirm(true)}>
+            <Button
+              variant="destructive"
+              icon={<ShieldAlert className="size-4" />}
+              onClick={() => setAdminConfirm(true)}
+            >
               Odwołaj jako administrator
             </Button>
           )}
@@ -221,7 +262,10 @@ export function MeetingDetails({ id }: { id: string }) {
               disabled={busy}
               onClick={() => {
                 setAdminConfirm(false);
-                void act(() => cancelEventAsAdmin(event.id), "Wydarzenie odwołane przez administratora");
+                void act(
+                  () => cancelEventAsAdmin(event.id),
+                  "Wydarzenie odwołane przez administratora",
+                );
               }}
             >
               Odwołaj
@@ -234,7 +278,12 @@ export function MeetingDetails({ id }: { id: string }) {
       >
         Wydarzenie zniknie z feedu, a uczestnicy zobaczą status „odwołane”.
       </Modal>
-      <ReportSheet open={reportOpen} onClose={() => setReportOpen(false)} kind="meeting" meetingId={event.id} />
+      <ReportSheet
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        kind="meeting"
+        meetingId={event.id}
+      />
     </div>
   );
 }
@@ -246,7 +295,9 @@ function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string;
         {icon}
       </span>
       <span className="min-w-0">
-        <span className="block text-xs font-bold uppercase tracking-wide text-ink-600">{label}</span>
+        <span className="block text-xs font-bold uppercase tracking-wide text-ink-600">
+          {label}
+        </span>
         <span className="block font-semibold text-ink-950">{value}</span>
       </span>
     </li>

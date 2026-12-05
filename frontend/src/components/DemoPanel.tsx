@@ -51,7 +51,9 @@ export function DemoPanel({ open, onClose }: { open: boolean; onClose: () => voi
                 aria-current={active || undefined}
                 className={cx(
                   "flex min-h-16 w-full items-center gap-3 rounded-2xl p-3 text-left ring-1 transition disabled:opacity-60",
-                  active ? "bg-brand-50 ring-2 ring-brand-600" : "bg-white ring-ink-200 hover:ring-ink-300",
+                  active
+                    ? "bg-brand-50 ring-2 ring-brand-600"
+                    : "bg-white ring-ink-200 hover:ring-ink-300",
                 )}
               >
                 <span className="flex size-10 items-center justify-center rounded-full bg-ink-100">
@@ -75,7 +77,10 @@ export function DemoPanel({ open, onClose }: { open: boolean; onClose: () => voi
             size="sm"
             icon={<MapPinOff className="size-4" />}
             onClick={() => {
-              dispatch({ type: "update_position", location: { ...me.location, mode: "manual", updatedAt: undefined } });
+              dispatch({
+                type: "update_position",
+                location: { ...me.location, mode: "manual", updatedAt: undefined },
+              });
               onClose();
             }}
           >
@@ -107,13 +112,28 @@ export function DemoPanel({ open, onClose }: { open: boolean; onClose: () => voi
 
       <SectionLabel className="mt-6">Widoki</SectionLabel>
       <div className="mt-2 flex flex-wrap gap-2">
-        <Button variant="ghost" size="sm" icon={<Home className="size-4" />} onClick={() => (onClose(), navigate("/"))}>
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<Home className="size-4" />}
+          onClick={() => (onClose(), navigate("/"))}
+        >
           Landing page
         </Button>
-        <Button variant="ghost" size="sm" icon={<Palette className="size-4" />} onClick={() => (onClose(), navigate("/ds"))}>
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<Palette className="size-4" />}
+          onClick={() => (onClose(), navigate("/ds"))}
+        >
           Design system
         </Button>
-        <Button variant="ghost" size="sm" icon={<FlaskConical className="size-4" />} onClick={() => (onClose(), navigate("/start"))}>
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<FlaskConical className="size-4" />}
+          onClick={() => (onClose(), navigate("/start"))}
+        >
           Onboarding
         </Button>
       </div>

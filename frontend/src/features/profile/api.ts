@@ -24,7 +24,10 @@ export function changePassword(body: Schemas["ChangePasswordRequest"]): Promise<
   return unwrap(api.PUT("/auth/change-password", { body }));
 }
 
-export async function saveAvatar(selected: string, current: string): Promise<Schemas["Profile"] | undefined> {
+export async function saveAvatar(
+  selected: string,
+  current: string,
+): Promise<Schemas["Profile"] | undefined> {
   const change = imageChange(selected, current);
   if (change === "upload") return uploadAvatar(await sourceToBlob(selected));
   if (change === "remove") {

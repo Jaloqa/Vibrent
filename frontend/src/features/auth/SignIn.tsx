@@ -84,7 +84,13 @@ export function SignIn() {
                 <Notice tone="danger">{error}</Notice>
               </div>
             )}
-            <Button type="submit" block size="lg" disabled={busy} icon={<LogIn className="size-5" />}>
+            <Button
+              type="submit"
+              block
+              size="lg"
+              disabled={busy}
+              icon={<LogIn className="size-5" />}
+            >
               {busy ? "Logowanie…" : "Zaloguj się"}
             </Button>
             <Button variant="ghost" block onClick={() => navigate("/start")}>

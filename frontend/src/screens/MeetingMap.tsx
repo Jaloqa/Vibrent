@@ -29,7 +29,10 @@ export function MeetingMap({ id }: { id: string }) {
         {loading ? (
           <Skeleton className="mx-4 mt-4 h-80" />
         ) : (
-          <EmptyState icon={<MapPinOff className="size-9" />} title="Nie udało się wczytać wydarzenia">
+          <EmptyState
+            icon={<MapPinOff className="size-9" />}
+            title="Nie udało się wczytać wydarzenia"
+          >
             {problemMessage(error)}
           </EmptyState>
         )}

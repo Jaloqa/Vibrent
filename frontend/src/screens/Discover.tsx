@@ -1,4 +1,13 @@
-import { Bell, Compass, Hourglass, LocateFixed, MapPinned, Plus, RefreshCw, WifiOff } from "lucide-react";
+import {
+  Bell,
+  Compass,
+  Hourglass,
+  LocateFixed,
+  MapPinned,
+  Plus,
+  RefreshCw,
+  WifiOff,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { LocationSheet, RefreshLocationButton } from "../components/Location";
 import { useUnread } from "../components/Shell";
@@ -135,14 +144,19 @@ export function Discover() {
         </button>
       </div>
       <div className="flex gap-2 overflow-x-auto no-scrollbar" role="group" aria-label="Kategoria">
-        <Chip selected={!prefs.categoryId} onClick={() => setPrefs({ ...prefs, categoryId: undefined })}>
+        <Chip
+          selected={!prefs.categoryId}
+          onClick={() => setPrefs({ ...prefs, categoryId: undefined })}
+        >
           Wszystkie
         </Chip>
         {categories.map((c) => (
           <Chip
             key={c.id}
             selected={prefs.categoryId === c.id}
-            onClick={() => setPrefs({ ...prefs, categoryId: prefs.categoryId === c.id ? undefined : c.id })}
+            onClick={() =>
+              setPrefs({ ...prefs, categoryId: prefs.categoryId === c.id ? undefined : c.id })
+            }
             icon={<span className={cx("size-2.5 rounded-full", categoryStyle(c.id).dot)} />}
           >
             {c.name}
@@ -200,31 +214,46 @@ export function Discover() {
         title="To już wszystkie propozycje"
         actions={
           <>
-            <Button block icon={<Plus className="size-5" />} onClick={() => navigate("/app/create")}>
+            <Button
+              block
+              icon={<Plus className="size-5" />}
+              onClick={() => navigate("/app/create")}
+            >
               Utwórz własne wydarzenie
             </Button>
             {prefs.radiusKm !== null && (
-              <Button block variant="secondary" onClick={() => setPrefs({ ...prefs, radiusKm: null })}>
+              <Button
+                block
+                variant="secondary"
+                onClick={() => setPrefs({ ...prefs, radiusKm: null })}
+              >
                 Pokaż bez limitu odległości
               </Button>
             )}
             {prefs.categoryId && (
-              <Button block variant="ghost" onClick={() => setPrefs({ ...prefs, categoryId: undefined })}>
+              <Button
+                block
+                variant="ghost"
+                onClick={() => setPrefs({ ...prefs, categoryId: undefined })}
+              >
                 Wszystkie kategorie
               </Button>
             )}
           </>
         }
       >
-        Nie ma więcej wydarzeń z wolnymi miejscami dla wybranych filtrów. Nowe pojawiają się na bieżąco – albo
-        zorganizuj własne.
+        Nie ma więcej wydarzeń z wolnymi miejscami dla wybranych filtrów. Nowe pojawiają się na
+        bieżąco – albo zorganizuj własne.
       </EmptyState>
     );
   }
 
   return (
     <div className="mx-auto flex w-full max-w-6xl gap-10 px-4 pt-3 lg:px-8 lg:pt-8">
-      <section className="flex w-full flex-col lg:max-w-[26rem] xl:max-w-[28.75rem]" aria-labelledby="discover-title">
+      <section
+        className="flex w-full flex-col lg:max-w-[26rem] xl:max-w-[28.75rem]"
+        aria-labelledby="discover-title"
+      >
         <h1 id="discover-title" className="sr-only">
           Odkrywaj wydarzenia w okolicy
         </h1>
@@ -243,7 +272,10 @@ export function Discover() {
         </p>
       </section>
 
-      <aside className="hidden flex-1 flex-col gap-4 pt-[4.75rem] lg:flex" aria-label="Podsumowanie okolicy">
+      <aside
+        className="hidden flex-1 flex-col gap-4 pt-[4.75rem] lg:flex"
+        aria-label="Podsumowanie okolicy"
+      >
         <div className="rounded-3xl bg-white p-5 ring-1 ring-ink-200">
           <SectionLabel>W Twojej okolicy</SectionLabel>
           <dl className="mt-3 grid grid-cols-3 gap-3">
