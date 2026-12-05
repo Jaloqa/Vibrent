@@ -1,0 +1,55 @@
+import { ApiError } from "./client";
+
+const CODE_MESSAGES: Record<string, string> = {
+  "Application.CannotWithdraw": "Tego zgłoszenia nie można już wycofać.",
+  "Application.NotApplicant": "Tylko autor zgłoszenia może je wycofać.",
+  "Application.NotFound": "Nie znaleziono zgłoszenia.",
+  "Application.NotPending": "To zgłoszenie zostało już rozpatrzone.",
+  "Auth.EmailTaken": "Konto z tym adresem e-mail już istnieje.",
+  "Auth.InvalidCredentials": "Nieprawidłowy e-mail lub hasło.",
+  "Auth.InvalidCurrentPassword": "Obecne hasło jest nieprawidłowe.",
+  "Auth.UserBlocked": "To konto zostało zablokowane.",
+  "Category.NotFound": "Wybrana kategoria nie istnieje.",
+  "Event.Cancelled": "To wydarzenie zostało odwołane.",
+  "Event.CapacityBelowAccepted":
+    "Limit miejsc nie może być mniejszy niż liczba zaakceptowanych uczestników.",
+  "Event.Finished": "To wydarzenie już się odbyło.",
+  "Event.HasApplications":
+    "Nie można usunąć wydarzenia, które ma zgłoszenia. Zamiast tego możesz je odwołać.",
+  "Event.NoFreeSeats": "Brak wolnych miejsc w tym wydarzeniu.",
+  "Event.NotFound": "Nie znaleziono wydarzenia.",
+  "Event.NotOrganizer": "Tylko organizator może zarządzać tym wydarzeniem.",
+  "Event.OwnEvent": "Nie możesz zgłosić się na własne wydarzenie.",
+  "Media.NotFound": "Nie znaleziono pliku.",
+  "Media.UnsupportedImage": "Nieobsługiwany format zdjęcia. Wybierz plik JPEG, PNG lub WebP do 5 MB.",
+  "Swipe.AlreadySwiped": "To wydarzenie zostało już ocenione.",
+  "User.CannotBlockAdmin": "Nie można zablokować administratora.",
+  "User.NotFound": "Nie znaleziono użytkownika.",
+};
+
+const STATUS_MESSAGES: Record<number, string> = {
+  0: "Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.",
+  400: "Nieprawidłowe dane. Popraw zaznaczone pola i spróbuj ponownie.",
+  401: "Sesja wygasła. Zaloguj się ponownie.",
+  403: "Nie masz uprawnień do tej operacji.",
+  404: "Nie znaleziono.",
+  409: "Ktoś właśnie zmienił te dane. Odśwież widok i spróbuj ponownie.",
+  413: "Plik jest za duży. Maksymalny rozmiar to 5 MB.",
+};
+
+const GENERIC_MESSAGE = "Coś poszło nie tak. Spróbuj ponownie.";
+const SERVER_MESSAGE = "Serwer ma chwilowy problem. Spróbuj ponownie za chwilę.";
+
+export function problemMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) return GENERIC_MESSAGE;
+  if (error.code && CODE_MESSAGES[error.code]) return CODE_MESSAGES[error.code];
+  if (error.code && error.title) return error.title;
+  if (error.status >= 500) return SERVER_MESSAGE;
+  return STATUS_MESSAGES[error.status] ?? GENERIC_MESSAGE;
+}
+
+export function fieldMessage(error: unknown, field: string): string | undefined {
+  if (!(error instanceof ApiError)) return undefined;
+  const key = Object.keys(error.fieldErrors).find((k) => k.toLowerCase() === field.toLowerCase());
+  return key ? error.fieldErrors[key][0] : undefined;
+}
