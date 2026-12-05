@@ -1,4 +1,5 @@
 import { Dices, Dumbbell, Home, PartyPopper, Sparkles, Users, type LucideIcon } from "lucide-react";
+import type { ActivityId } from "../../data/types";
 
 export interface CategoryStyle {
   icon: LucideIcon;
@@ -71,6 +72,28 @@ const NEUTRAL: CategoryStyle = {
   photo: "/categories/wspolne-wyjscia.jpg",
 };
 
-export function categoryStyle(id: string | null | undefined): CategoryStyle {
-  return (id && STYLES[id]) || NEUTRAL;
+const IDS_BY_NAME: Record<string, string> = {
+  Imprezy: CATEGORY_IDS.parties,
+  Domówki: CATEGORY_IDS.houseParties,
+  "Gry planszowe": CATEGORY_IDS.boardGames,
+  "Wspólne wyjścia": CATEGORY_IDS.outings,
+  Sport: CATEGORY_IDS.sport,
+};
+
+const ACTIVITIES: Record<string, ActivityId> = {
+  [CATEGORY_IDS.parties]: "impreza",
+  [CATEGORY_IDS.houseParties]: "znajomi",
+  [CATEGORY_IDS.boardGames]: "gaming",
+  [CATEGORY_IDS.outings]: "miasto",
+  [CATEGORY_IDS.sport]: "bieganie",
+};
+
+export function categoryStyle(id: string | null | undefined, name?: string): CategoryStyle {
+  const key = id && STYLES[id] ? id : name ? IDS_BY_NAME[name] : undefined;
+  return (key && STYLES[key]) || NEUTRAL;
+}
+
+export function categoryActivity(id: string | null | undefined, name?: string): ActivityId {
+  const key = id && ACTIVITIES[id] ? id : name ? IDS_BY_NAME[name] : undefined;
+  return (key && ACTIVITIES[key]) || "wspolny-czas";
 }
