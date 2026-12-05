@@ -31,7 +31,7 @@ cd frontend && npm install && npm run seed
 | `marta@demo.vibrent.pl` | Accepted to Tomek's event |
 | `admin@demo.vibrent.pl` | Admin panel: blocking accounts, cancelling events |
 
-The "Demo" button in the app switches between these accounts.
+The "Demo" button in the app switches between these accounts. It is shown when the frontend is built with `VITE_DEMO=true` (the Compose default in `.env.example`); set it to `false` for anything other than a local demo.
 
 ## What is real and what is a demo
 
