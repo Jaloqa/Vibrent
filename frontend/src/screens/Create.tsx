@@ -29,6 +29,7 @@ import { EventCardFace, eventPhoto } from "../features/events/EventCardFace";
 import { EventImagePicker } from "../features/events/EventImagePicker";
 import {
   defaultStart,
+  serverFieldError,
   fromEvent,
   toDateInput,
   toEventRequest,
@@ -40,7 +41,7 @@ import {
 import { goBack, navigate } from "../lib/router";
 import type { Schemas } from "../shared/api/client";
 import { mediaUrl } from "../shared/api/media";
-import { fieldMessage, problemMessage } from "../shared/api/problems";
+import { problemMessage } from "../shared/api/problems";
 import { distanceTo, useMe } from "../store";
 
 const STEPS = ["Kategoria", "Szczegóły", "Miejsce", "Podsumowanie"];
@@ -96,18 +97,15 @@ export function Create({ editId }: { editId?: string }) {
 
   useEffect(() => {
     if (!editId) return;
-    getEvent(editId).then(
-      (event) => {
-        const existing = fromEvent(event);
-        setDraft(existing);
-        setPlace({ kind: "existing", address: existing.address, position: existing.position });
-        const photo = mediaUrl(event.imageUrl) ?? "";
-        setImage(photo);
-        setCurrentImage(photo);
-        setLoaded(true);
-      },
-      setLoadError,
-    );
+    getEvent(editId).then((event) => {
+      const existing = fromEvent(event);
+      setDraft(existing);
+      setPlace({ kind: "existing", address: existing.address, position: existing.position });
+      const photo = mediaUrl(event.imageUrl) ?? "";
+      setImage(photo);
+      setCurrentImage(photo);
+      setLoaded(true);
+    }, setLoadError);
   }, [editId]);
 
   const activity = categoryActivity(draft.categoryId);
@@ -128,7 +126,11 @@ export function Create({ editId }: { editId?: string }) {
   const located: EventDraft = useMemo(() => {
     if (place?.kind === "venue") {
       const v = VENUES.find((x) => x.id === place.venueId)!;
-      return { ...draft, address: `${v.name}, ${v.address}`.slice(0, 200), position: { x: v.x, y: v.y } };
+      return {
+        ...draft,
+        address: `${v.name}, ${v.address}`.slice(0, 200),
+        position: { x: v.x, y: v.y },
+      };
     }
     if (place?.kind === "custom" && customVenue)
       return {
@@ -136,19 +138,23 @@ export function Create({ editId }: { editId?: string }) {
         address: `${customVenue.name}, ${customVenue.address}`.slice(0, 200),
         position: { x: customVenue.x, y: customVenue.y },
       };
-    if (place?.kind === "existing") return { ...draft, address: place.address, position: place.position };
+    if (place?.kind === "existing")
+      return { ...draft, address: place.address, position: place.position };
     return { ...draft, address: "" };
   }, [draft, place, customVenue]);
 
   const clientErrors = validateDraft(located);
   const errorFor = (field: keyof DraftErrors) =>
-    fieldMessage(serverError, field) ?? (touched ? clientErrors[field] : undefined);
+    serverFieldError(serverError, field) ?? (touched ? clientErrors[field] : undefined);
 
   const stepValid = (s: number) =>
     s === 0
       ? !clientErrors.categoryId
       : s === 1
-        ? !clientErrors.title && !clientErrors.description && !clientErrors.startsAt && !clientErrors.capacity
+        ? !clientErrors.title &&
+          !clientErrors.description &&
+          !clientErrors.startsAt &&
+          !clientErrors.capacity
         : s === 2
           ? !clientErrors.address
           : true;
@@ -186,7 +192,7 @@ export function Create({ editId }: { editId?: string }) {
       } else setPublished(event.id);
     } catch (error) {
       setServerError(error);
-      const field = Object.keys(STEP_OF_FIELD).find((f) => fieldMessage(error, f));
+      const field = Object.keys(STEP_OF_FIELD).find((f) => serverFieldError(error, f));
       if (field) setStep(STEP_OF_FIELD[field]);
     } finally {
       setBusy(false);
@@ -207,7 +213,10 @@ export function Create({ editId }: { editId?: string }) {
     return (
       <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-6 py-12 text-center">
         <div className="relative mb-8">
-          <span className="absolute inset-0 rounded-full bg-brand-400 animate-pulse-ring" aria-hidden />
+          <span
+            className="absolute inset-0 rounded-full bg-brand-400 animate-pulse-ring"
+            aria-hidden
+          />
           <span className="relative flex size-24 items-center justify-center rounded-full bg-brand-600 text-white animate-pop">
             <Rocket className="size-11" />
           </span>
@@ -217,7 +226,11 @@ export function Create({ editId }: { editId?: string }) {
           Pokazujemy je w feedzie innych osób. Zgłoszenia zobaczysz w panelu organizatora.
         </p>
         <div className="mt-8 flex w-full flex-col gap-2.5">
-          <Button block size="lg" onClick={() => navigate(`/app/organize/${published}`, { replace: true })}>
+          <Button
+            block
+            size="lg"
+            onClick={() => navigate(`/app/organize/${published}`, { replace: true })}
+          >
             Przejdź do panelu organizatora
           </Button>
           <Button block variant="ghost" onClick={() => navigate("/app", { replace: true })}>
@@ -259,7 +272,10 @@ export function Create({ editId }: { editId?: string }) {
           {STEPS.map((_, i) => (
             <span
               key={i}
-              className={cx("h-1.5 flex-1 rounded-full transition-colors", i <= step ? "bg-brand-600" : "bg-ink-200")}
+              className={cx(
+                "h-1.5 flex-1 rounded-full transition-colors",
+                i <= step ? "bg-brand-600" : "bg-ink-200",
+              )}
             />
           ))}
         </div>
@@ -269,9 +285,15 @@ export function Create({ editId }: { editId?: string }) {
         {loaded && step === 0 && (
           <section className="mt-6">
             <h2 className="text-[1.75rem] font-extrabold">Jakie wydarzenie organizujesz?</h2>
-            <p className="mt-1 text-[0.9375rem] text-ink-600">Wybierz kategorię – pomoże innym Cię znaleźć.</p>
+            <p className="mt-1 text-[0.9375rem] text-ink-600">
+              Wybierz kategorię – pomoże innym Cię znaleźć.
+            </p>
             {categoriesLoading && <Skeleton className="mt-5 h-40" />}
-            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Kategoria">
+            <div
+              className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3"
+              role="radiogroup"
+              aria-label="Kategoria"
+            >
               {categories.map((c) => (
                 <CategoryTile
                   key={c.id}
@@ -293,9 +315,16 @@ export function Create({ editId }: { editId?: string }) {
           <section className="mt-6 flex flex-col gap-5">
             <div>
               <h2 className="text-[1.75rem] font-extrabold">Opisz wydarzenie</h2>
-              <p className="mt-1 text-[0.9375rem] text-ink-600">Krótko i konkretnie – ludzie decydują w kilka sekund.</p>
+              <p className="mt-1 text-[0.9375rem] text-ink-600">
+                Krótko i konkretnie – ludzie decydują w kilka sekund.
+              </p>
             </div>
-            <Field id="ev-title" label="Tytuł" counter={`${draft.title.length}/100`} error={errorFor("title")}>
+            <Field
+              id="ev-title"
+              label="Tytuł"
+              counter={`${draft.title.length}/100`}
+              error={errorFor("title")}
+            >
               <TextInput
                 id="ev-title"
                 value={draft.title}
@@ -304,7 +333,12 @@ export function Create({ editId }: { editId?: string }) {
                 invalid={!!errorFor("title")}
               />
             </Field>
-            <Field id="ev-desc" label="Opis" counter={`${draft.description.length}/2000`} error={errorFor("description")}>
+            <Field
+              id="ev-desc"
+              label="Opis"
+              counter={`${draft.description.length}/2000`}
+              error={errorFor("description")}
+            >
               <TextArea
                 id="ev-desc"
                 value={draft.description}
@@ -333,7 +367,12 @@ export function Create({ editId }: { editId?: string }) {
                 />
               </Field>
             </div>
-            <Field id="ev-capacity" label="Limit miejsc" hint="Ile osób możesz przyjąć (bez Ciebie)" error={errorFor("capacity")}>
+            <Field
+              id="ev-capacity"
+              label="Limit miejsc"
+              hint="Ile osób możesz przyjąć (bez Ciebie)"
+              error={errorFor("capacity")}
+            >
               <TextInput
                 id="ev-capacity"
                 type="number"
@@ -362,7 +401,9 @@ export function Create({ editId }: { editId?: string }) {
               >
                 <MapPin className="size-5 text-brand-600" aria-hidden />
                 <span className="flex-1">
-                  <span className="block text-xs font-bold uppercase text-ink-600">Obecne miejsce</span>
+                  <span className="block text-xs font-bold uppercase text-ink-600">
+                    Obecne miejsce
+                  </span>
                   <span className="block font-bold">{place.address}</span>
                 </span>
               </button>
@@ -421,12 +462,12 @@ export function Create({ editId }: { editId?: string }) {
             </div>
             <ul className="mx-auto mt-5 flex max-w-sm flex-col gap-2 text-sm text-ink-800">
               <li className="flex gap-2">
-                <CircleCheck className="size-5 shrink-0 text-emerald-700" aria-hidden /> Limit miejsc:{" "}
-                {located.capacity}
+                <CircleCheck className="size-5 shrink-0 text-emerald-700" aria-hidden /> Limit
+                miejsc: {located.capacity}
               </li>
               <li className="flex gap-2">
-                <CircleCheck className="size-5 shrink-0 text-emerald-700" aria-hidden /> Zgłoszenia akceptujesz
-                w panelu organizatora
+                <CircleCheck className="size-5 shrink-0 text-emerald-700" aria-hidden /> Zgłoszenia
+                akceptujesz w panelu organizatora
               </li>
             </ul>
             {serverError !== undefined && (
@@ -442,10 +483,21 @@ export function Create({ editId }: { editId?: string }) {
         <div className="mx-auto flex max-w-2xl gap-2">
           {step === 3 ? (
             <>
-              <Button size="lg" variant="secondary" icon={<Pencil className="size-4" />} onClick={() => setStep(1)}>
+              <Button
+                size="lg"
+                variant="secondary"
+                icon={<Pencil className="size-4" />}
+                onClick={() => setStep(1)}
+              >
                 Edytuj
               </Button>
-              <Button size="lg" block onClick={() => void submit()} disabled={busy} icon={<Rocket className="size-5" />}>
+              <Button
+                size="lg"
+                block
+                onClick={() => void submit()}
+                disabled={busy}
+                icon={<Rocket className="size-5" />}
+              >
                 {busy ? "Zapisywanie…" : editId ? "Zapisz zmiany" : "Opublikuj"}
               </Button>
             </>
@@ -480,10 +532,16 @@ function CategoryTile({
       onClick={onClick}
       className={cx(
         "group relative flex aspect-square flex-col items-start justify-end overflow-hidden rounded-3xl p-3.5 text-left text-white ring-1 transition",
-        selected ? "ring-[3px] ring-brand-600 ring-offset-2" : "ring-transparent hover:scale-[1.02]",
+        selected
+          ? "ring-[3px] ring-brand-600 ring-offset-2"
+          : "ring-transparent hover:scale-[1.02]",
       )}
     >
-      <img src={style.photo} alt="" className="absolute inset-0 size-full object-cover transition group-hover:scale-105" />
+      <img
+        src={style.photo}
+        alt=""
+        className="absolute inset-0 size-full object-cover transition group-hover:scale-105"
+      />
       <span className="absolute inset-0 bg-gradient-to-t from-ink-950/90 via-ink-950/30 to-transparent" />
       <span
         className={cx(

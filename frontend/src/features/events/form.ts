@@ -1,4 +1,5 @@
-import type { Schemas } from "../../shared/api/client";
+import { ApiError, type Schemas } from "../../shared/api/client";
+import { fieldMessage, problemMessage } from "../../shared/api/problems";
 import { toLatLng, toXY, type MapPoint } from "../location/coords";
 
 export interface EventDraft {
@@ -16,7 +17,8 @@ export type DraftErrors = Partial<Record<keyof EventDraft | "startsAt", string>>
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export const toDateInput = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const toDateInput = (d: Date) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const toTimeInput = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 export function startsAtOf(draft: Pick<EventDraft, "date" | "time">): Date {
@@ -52,6 +54,19 @@ export function fromEvent(event: Schemas["Event"]): EventDraft {
     address: event.address,
     position: { x: Math.round(position.x), y: Math.round(position.y) },
   };
+}
+
+const FIELD_OF_CODE: Record<string, string> = {
+  "Event.CapacityBelowAccepted": "capacity",
+  "Category.NotFound": "categoryId",
+};
+
+export function serverFieldError(error: unknown, field: string): string | undefined {
+  const fromValidation = fieldMessage(error, field);
+  if (fromValidation) return fromValidation;
+  return error instanceof ApiError && error.code && FIELD_OF_CODE[error.code] === field
+    ? problemMessage(error)
+    : undefined;
 }
 
 export function defaultStart(now = new Date()): Date {
