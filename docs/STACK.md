@@ -7,7 +7,7 @@ Agreed stack for Vibrent (frontend, backend, infrastructure), aligned with the p
 | Technology | Purpose |
 |---|---|
 | Docker | Container images and isolated environments |
-| Docker Compose | Running the whole system locally: API + database + object storage + frontend |
+| Docker Compose | Running the whole system locally: API + database + object storage + frontend (nginx) |
 | RustFS | S3-compatible object storage written in Rust (MinIO alternative), used for avatars and event images |
 | GitHub Actions (TBD) | CI: build and tests on every pull request |
 | PostGIS (TBD) | Geospatial queries for the radius-based event feed, if plain lat/lng filtering is not enough |
@@ -18,9 +18,11 @@ Agreed stack for Vibrent (frontend, backend, infrastructure), aligned with the p
 |---|---|
 | React | Web frontend framework shared by the whole team |
 | Vite | Build tool and dev server |
-| TypeScript | Static typing; API types will be generated from the OpenAPI contract |
+| TypeScript | Static typing; API types are generated from the OpenAPI contract |
+| openapi-typescript | Generates `src/shared/api/schema.ts` from `contracts/openapi.yaml` (`npm run api:types`) |
 | Tailwind CSS | Utility styling used by the UI prototype |
-| REST API client | Communication with the backend, JWT attached to requests, API error handling |
+| openapi-fetch | Typed REST client on the generated schema: JWT attached by middleware, errors mapped to `ApiError` |
+| nginx | Serves the built frontend in Docker Compose and proxies `/api` to the API |
 | Responsive, mobile-first UI | Works on phones and desktop; swipe gestures with button fallback for accessibility |
 | Leaflet + OpenStreetMap (TBD) | Interactive event map (extension, stage 7) |
 
@@ -55,7 +57,8 @@ Agreed stack for Vibrent (frontend, backend, infrastructure), aligned with the p
 | Moq | Mocks in .NET tests |
 | Bogus | Realistic fake test data |
 | Shouldly | Assertions (free FluentAssertions alternative) |
-| Playwright | End-to-end UI tests, cross-browser, responsiveness checks |
+| Vitest | Unit tests for frontend logic (API client, error messages, form mapping, notifications) |
+| Playwright | End-to-end UI tests on desktop and mobile viewports, run in the official Playwright Docker image against Docker Compose |
 | JUnit XML | Test report format for CI |
 
 ## Considered for later (not in MVP)
