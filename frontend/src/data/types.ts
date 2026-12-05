@@ -91,6 +91,8 @@ export interface Venue {
   promoted?: boolean;
 }
 
+export type RequestStatus = "pending" | "accepted" | "rejected" | "cancelled" | "closed";
+
 export type MeetingStatus =
   | "active"
   | "matched"
@@ -123,16 +125,6 @@ export interface Meeting {
   arrivalIssues: Record<string, string>;
 }
 
-export type RequestStatus = "pending" | "accepted" | "rejected" | "cancelled" | "closed";
-
-export interface JoinRequest {
-  id: string;
-  meetingId: string;
-  userId: string;
-  status: RequestStatus;
-  createdAt: number;
-}
-
 export interface Message {
   id: string;
   meetingId: string;
@@ -140,28 +132,6 @@ export interface Message {
   text: string;
   at: number;
   failed?: boolean;
-}
-
-export type NotificationType =
-  | "request_new"
-  | "request_accepted"
-  | "request_rejected"
-  | "match"
-  | "message"
-  | "late"
-  | "cancelled"
-  | "arrival_issue"
-  | "report";
-
-export interface AppNotification {
-  id: string;
-  userId: string;
-  type: NotificationType;
-  title: string;
-  body: string;
-  at: number;
-  read: boolean;
-  link: string;
 }
 
 export type ReportKind = "no_show" | "abuse" | "meeting" | "user";
@@ -175,12 +145,4 @@ export interface Report {
   reason: string;
   at: number;
   status: "under_review";
-}
-
-export interface Filters {
-  categories: CategoryId[];
-  interests: string[];
-  radiusKm: number;
-  /** maks. czas dojścia w minutach, 0 = dowolny */
-  maxEta: number;
 }

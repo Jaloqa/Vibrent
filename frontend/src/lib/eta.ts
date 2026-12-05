@@ -54,10 +54,6 @@ export type EtaResult =
     }
   | { available: false; reason: string };
 
-export function hasLivePosition(user: User) {
-  return user.location.mode === "gps";
-}
-
 export function computeEta(user: User | undefined, venue: Venue, mode?: TravelMode): EtaResult {
   if (!user) return { available: false, reason: "Brak danych o uczestniku" };
   if (user.location.mode !== "gps")
@@ -79,53 +75,6 @@ export function computeEta(user: User | undefined, venue: Venue, mode?: TravelMo
     mode: m,
     source: "demo",
   };
-}
-
-/** Pozostały czas dotarcia w symulacji (minuty od teraz). */
-export function remainingMin(
-  eta: EtaResult,
-  meeting: Meeting,
-  userId: string,
-  now: number,
-): number | null {
-  if (!eta.available || meeting.matchedAt === undefined) return null;
-  const delay = meeting.delays[userId] ?? 0;
-  return Math.max(0, Math.round(eta.safeMin + delay - (now - meeting.matchedAt)));
-}
-
-/** Przedział ETA udostępniany drugiej osobie — ogranicza odtworzenie pozycji. */
-export function shareBand(min: number): string {
-  const b = ETA_CONFIG.sharedBandMinutes;
-  if (min <= 0) return "powinna być już na miejscu";
-  if (min <= b) return `do ${b} min`;
-  const lower = Math.floor(min / b) * b;
-  return `${lower}–${lower + b} min`;
-}
-
-export interface ArrivalPlan {
-  /** wspólny szacowany moment spotkania (minuty symulacji) */
-  plannedAt: number | null;
-  late: Record<string, boolean>;
-}
-
-export function arrivalPlan(meeting: Meeting, etas: Record<string, EtaResult>): ArrivalPlan {
-  const late: Record<string, boolean> = {};
-  if (meeting.matchedAt === undefined) return { plannedAt: null, late };
-  const ids = Object.keys(etas);
-  const safeValues = ids
-    .map((id) => etas[id])
-    .filter((e): e is Extract<EtaResult, { available: true }> => e.available);
-  if (!safeValues.length) return { plannedAt: null, late };
-  const plannedAt = meeting.matchedAt + Math.max(...safeValues.map((e) => e.safeMin));
-  for (const id of ids) {
-    const e = etas[id];
-    const delay = meeting.delays[id] ?? 0;
-    if (meeting.arrivalIssues[id]) late[id] = true;
-    else if (e.available)
-      late[id] =
-        meeting.matchedAt + e.safeMin + delay > plannedAt + ETA_CONFIG.lateThresholdMinutes;
-  }
-  return { plannedAt, late };
 }
 
 export function fmtDistance(m: number) {

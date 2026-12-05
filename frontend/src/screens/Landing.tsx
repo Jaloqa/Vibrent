@@ -19,6 +19,7 @@ import type { ActivityId } from "../data/types";
 import { MeetingCardFace } from "../components/SwipeDeck";
 import { ActivityIcon, Avatar, Button, cx, Logo } from "../components/ui";
 import { navigate } from "../lib/router";
+import { useAuth } from "../features/auth/AuthProvider";
 import { findUser, useStore } from "../store";
 
 const QUOTES = [
@@ -41,12 +42,10 @@ const SHOWCASE: { id: ActivityId; label: string }[] = [
 ];
 
 export function Landing() {
-  const { state, dispatch } = useStore();
+  const { state } = useStore();
+  const { status } = useAuth();
   const m = (id: string) => state.meetings.find((x) => x.id === id) ?? state.meetings[0];
-  const enter = () => {
-    if (!state.currentUserId) dispatch({ type: "switch_user", userId: "u_ola" });
-    navigate("/app");
-  };
+  const enter = () => navigate(status === "authenticated" ? "/app" : "/login");
   const ola = findUser(state, "u_ola");
   const tomek = findUser(state, "u_tomek");
 

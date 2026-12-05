@@ -4,6 +4,8 @@ import { DEMO_USERS } from "../data/demo";
 import type { UserLocation } from "../data/types";
 import { navigate } from "../lib/router";
 import { useMe, useStore } from "../store";
+import { useAuth } from "../features/auth/AuthProvider";
+import { DEMO_ENABLED } from "../features/demo/flags";
 import { DemoPanel } from "./DemoPanel";
 import { Button, cx, Logo, Notice, Sheet, useToast } from "./ui";
 
@@ -32,7 +34,7 @@ const LOCATE_MS = 900;
 
 /** Udostępnienie / odświeżenie bieżącej lokalizacji z symulowanym czasem pobierania. */
 export function useLocationActions() {
-  const { state, dispatch } = useStore();
+  const { dispatch } = useStore();
   const me = useMe();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -41,13 +43,6 @@ export function useLocationActions() {
 
   const locate = (onDone?: () => void) => {
     if (!me || busy) return;
-    if (state.offline) {
-      toast("Brak internetu – nie udało się pobrać lokalizacji", {
-        tone: "error",
-        sub: "Spróbuj ponownie po odzyskaniu połączenia.",
-      });
-      return;
-    }
     const first = me.location.mode !== "gps";
     setBusy(true);
     timer.current = setTimeout(() => {
@@ -154,7 +149,7 @@ export function LocationSheet({ open, onClose }: { open: boolean; onClose: () =>
 
 /** Ekran blokujący aplikację, dopóki użytkownik nie udostępni bieżącej lokalizacji. */
 export function LocationGate() {
-  const { dispatch } = useStore();
+  const { logout } = useAuth();
   const me = useMe();
   const { locate, busy } = useLocationActions();
   const [demoOpen, setDemoOpen] = useState(false);
@@ -162,13 +157,15 @@ export function LocationGate() {
     <div className="flex min-h-dvh flex-col bg-paper">
       <header className="mx-auto flex min-h-16 w-full max-w-lg items-center justify-between px-5">
         <Logo compact />
-        <button
-          type="button"
-          onClick={() => setDemoOpen(true)}
-          className="flex min-h-10 items-center gap-1.5 rounded-full bg-ink-950 px-3.5 text-[0.8125rem] font-bold text-white hover:bg-ink-800"
-        >
-          <FlaskConical className="size-4" aria-hidden /> Demo{me ? `: ${me.name}` : ""}
-        </button>
+        {DEMO_ENABLED && (
+          <button
+            type="button"
+            onClick={() => setDemoOpen(true)}
+            className="flex min-h-10 items-center gap-1.5 rounded-full bg-ink-950 px-3.5 text-[0.8125rem] font-bold text-white hover:bg-ink-800"
+          >
+            <FlaskConical className="size-4" aria-hidden /> Demo{me ? `: ${me.name}` : ""}
+          </button>
+        )}
       </header>
       <main
         id="main"
@@ -227,7 +224,7 @@ export function LocationGate() {
         <button
           type="button"
           onClick={() => {
-            dispatch({ type: "switch_user", userId: null });
+            logout();
             navigate("/");
           }}
           className="mx-auto mt-6 flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-bold text-ink-700 hover:bg-ink-100"
@@ -235,7 +232,7 @@ export function LocationGate() {
           <LogOut className="size-4" aria-hidden /> Wyloguj
         </button>
       </main>
-      <DemoPanel open={demoOpen} onClose={() => setDemoOpen(false)} />
+      {DEMO_ENABLED && <DemoPanel open={demoOpen} onClose={() => setDemoOpen(false)} />}
     </div>
   );
 }

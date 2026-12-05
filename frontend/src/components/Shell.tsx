@@ -6,11 +6,14 @@ import {
   FlaskConical,
   ListChecks,
   Plus,
-  WifiOff,
+  ShieldCheck,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { useNotifications } from "../features/applications/useNotifications";
+import { useAuth } from "../features/auth/AuthProvider";
 import { goBack, navigate } from "../lib/router";
-import { useMe, useStore } from "../store";
+import { useMe } from "../store";
+import { DEMO_ENABLED } from "../features/demo/flags";
 import { DemoPanel } from "./DemoPanel";
 import { Avatar, cx, IconButton, Logo } from "./ui";
 
@@ -23,7 +26,7 @@ const NAV = [
   },
   {
     path: "/app/meetings",
-    label: "Spotkania",
+    label: "Wydarzenia",
     icon: ListChecks,
     match: (p: string) =>
       p.startsWith("/app/meetings") ||
@@ -51,8 +54,7 @@ const NAV = [
 ];
 
 export function useUnread() {
-  const { state } = useStore();
-  return state.notifications.filter((n) => n.userId === state.currentUserId && !n.read).length;
+  return useNotifications().unread;
 }
 
 export function AppShell({
@@ -64,8 +66,8 @@ export function AppShell({
   children: ReactNode;
   hideNav?: boolean;
 }) {
-  const { state } = useStore();
   const me = useMe();
+  const { profile } = useAuth();
   const unread = useUnread();
   const [demoOpen, setDemoOpen] = useState(false);
 
@@ -93,7 +95,7 @@ export function AppShell({
                   onClick={() => navigate(n.path)}
                   className="my-3 flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand-600 font-extrabold text-white shadow-[0_10px_24px_-10px_rgb(210_62_23/0.8)] transition hover:bg-brand-700"
                 >
-                  <Plus className="size-5" strokeWidth={2.8} /> Utwórz spotkanie
+                  <Plus className="size-5" strokeWidth={2.8} /> Utwórz wydarzenie
                 </button>
               );
             return (
@@ -117,20 +119,37 @@ export function AppShell({
               </button>
             );
           })}
+          {profile?.role === "Admin" && (
+            <button
+              type="button"
+              onClick={() => navigate("/app/admin")}
+              aria-current={path === "/app/admin" ? "page" : undefined}
+              className={cx(
+                "flex min-h-12 items-center gap-3 rounded-2xl px-4 text-[0.9375rem] font-bold transition",
+                path === "/app/admin"
+                  ? "bg-brand-50 text-brand-700"
+                  : "text-ink-800 hover:bg-ink-100",
+              )}
+            >
+              <ShieldCheck className="size-5" /> Administracja
+            </button>
+          )}
         </nav>
         <div className="mt-auto flex flex-col gap-3">
           {me && (
             <button
               type="button"
-              onClick={() => setDemoOpen(true)}
+              onClick={() => (DEMO_ENABLED ? setDemoOpen(true) : navigate("/app/profile"))}
               className="flex items-center gap-3 rounded-2xl bg-paper p-3 text-left ring-1 ring-ink-200 hover:ring-ink-300"
             >
               <Avatar src={me.photo} alt="" size={40} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold">{me.name}</span>
-                <span className="block truncate text-xs text-ink-600">Konto demo · zmień</span>
+                <span className="block truncate text-xs text-ink-600">
+                  {DEMO_ENABLED ? "Konto demo · zmień" : "Twój profil"}
+                </span>
               </span>
-              <FlaskConical className="size-4 text-ink-600" aria-hidden />
+              {DEMO_ENABLED && <FlaskConical className="size-4 text-ink-600" aria-hidden />}
             </button>
           )}
           <p className="px-1 text-xs leading-relaxed text-ink-600">
@@ -138,15 +157,6 @@ export function AppShell({
           </p>
         </div>
       </aside>
-
-      {state.offline && (
-        <div
-          className="sticky top-0 z-40 flex items-center justify-center gap-2 bg-ink-950 px-4 py-2 text-sm font-semibold text-white"
-          role="status"
-        >
-          <WifiOff className="size-4" aria-hidden /> Brak internetu – część akcji jest wstrzymana
-        </div>
-      )}
 
       <main id="main" className={cx("mx-auto w-full", !hideNav && "pb-28 lg:pb-10")}>
         {children}
@@ -197,20 +207,24 @@ export function AppShell({
         </nav>
       )}
 
-      <button
-        type="button"
-        onClick={() => setDemoOpen(true)}
-        className={cx(
-          "fixed right-3 z-40 flex min-h-11 items-center gap-1.5 rounded-full bg-ink-950 px-3.5 text-[0.8125rem] font-bold text-white shadow-float ring-2 ring-white transition hover:bg-ink-800",
-          hideNav ? "bottom-[6.5rem] lg:bottom-6" : "bottom-[5.5rem] lg:bottom-6",
-          "lg:right-6",
-        )}
-        aria-label="Otwórz panel demo: przełącz konto i symulacje"
-      >
-        <FlaskConical className="size-4" aria-hidden />
-        Demo{me ? `: ${me.name}` : ""}
-      </button>
-      <DemoPanel open={demoOpen} onClose={() => setDemoOpen(false)} />
+      {DEMO_ENABLED && (
+        <>
+          <button
+            type="button"
+            onClick={() => setDemoOpen(true)}
+            className={cx(
+              "fixed right-3 z-40 flex min-h-11 items-center gap-1.5 rounded-full bg-ink-950 px-3.5 text-[0.8125rem] font-bold text-white shadow-float ring-2 ring-white transition hover:bg-ink-800",
+              hideNav ? "bottom-[6.5rem] lg:bottom-28" : "bottom-[5.5rem] lg:bottom-6",
+              "lg:right-6",
+            )}
+            aria-label="Otwórz panel demo: przełącz konto i symulacje"
+          >
+            <FlaskConical className="size-4" aria-hidden />
+            Demo{me ? `: ${me.name}` : ""}
+          </button>
+          <DemoPanel open={demoOpen} onClose={() => setDemoOpen(false)} />
+        </>
+      )}
     </div>
   );
 }

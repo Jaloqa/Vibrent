@@ -4,6 +4,7 @@ import {
   Check,
   EyeOff,
   Flag,
+  KeyRound,
   LocateFixed,
   LogOut,
   MapPin,
@@ -13,15 +14,11 @@ import {
   Upload,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import {
-  ACTIVITIES,
-  AVATAR_PRESETS,
-  INTERESTS,
-  STYLE_GROUPS,
-  STYLES,
-  activityById,
-  img,
-} from "../data/catalog";
+import { ACTIVITIES, INTERESTS, STYLE_GROUPS, STYLES, activityById } from "../data/catalog";
+import { AVATAR_PRESET_FILES, saveAvatar, updateProfile } from "../features/profile/api";
+import { ChangePasswordForm } from "../features/profile/ChangePasswordForm";
+import { mediaUrl } from "../shared/api/media";
+import { fieldMessage, problemMessage } from "../shared/api/problems";
 import type { ActivityId, User } from "../data/types";
 import { ReportSheet } from "../components/ReportSheet";
 import { Page, TopBar } from "../components/Shell";
@@ -44,8 +41,19 @@ import { goBack, navigate, Redirect } from "../lib/router";
 import { age } from "../lib/time";
 import { commonInterests, findUser, useMe, useStore } from "../store";
 import { LocationSheet, fmtUpdated } from "../components/Location";
+import { useAuth } from "../features/auth/AuthProvider";
 
-function ProfileBody({ user, viewer, own }: { user: User; viewer?: User; own?: boolean }) {
+function ProfileBody({
+  user,
+  viewer,
+  own,
+  city,
+}: {
+  user: User;
+  viewer?: User;
+  own?: boolean;
+  city?: string;
+}) {
   const common = own ? [] : commonInterests(viewer, user);
   return (
     <>
@@ -64,7 +72,7 @@ function ProfileBody({ user, viewer, own }: { user: User; viewer?: User; own?: b
             )}
           </h1>
           <p className="mt-1 flex items-center justify-center gap-1 text-[0.9375rem] font-semibold text-ink-700 lg:justify-start">
-            <MapPin className="size-4" aria-hidden /> {user.location.city}
+            <MapPin className="size-4" aria-hidden /> {city ?? user.location.city}
           </p>
         </div>
       </div>
@@ -160,8 +168,10 @@ function Section({
 
 export function OwnProfile() {
   const me = useMe()!;
-  const { dispatch } = useStore();
+  const { logout, profile } = useAuth();
+  const toast = useToast();
   const [locOpen, setLocOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
   return (
     <Page className="pt-5 lg:pt-10">
       <div className="flex justify-end gap-2">
@@ -174,7 +184,7 @@ export function OwnProfile() {
           Edytuj profil
         </Button>
       </div>
-      <ProfileBody user={me} own />
+      <ProfileBody user={me} own city={profile?.city ?? undefined} />
       <section className="mt-8">
         <SectionLabel>Ustawienia</SectionLabel>
         <div className="mt-2 divide-y divide-ink-100 overflow-hidden rounded-3xl bg-white ring-1 ring-ink-200">
@@ -200,10 +210,28 @@ export function OwnProfile() {
               </span>
             </span>
           </div>
+          {profile?.role === "Admin" && (
+            <button
+              type="button"
+              onClick={() => navigate("/app/admin")}
+              className="flex min-h-16 w-full items-center gap-3 px-5 text-left hover:bg-paper"
+            >
+              <ShieldCheck className="size-5 text-ink-950" aria-hidden />
+              <span className="flex-1 font-bold">Panel administratora</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setPasswordOpen(true)}
+            className="flex min-h-16 w-full items-center gap-3 px-5 text-left hover:bg-paper"
+          >
+            <KeyRound className="size-5 text-brand-600" aria-hidden />
+            <span className="flex-1 font-bold">Zmień hasło</span>
+          </button>
           <button
             type="button"
             onClick={() => {
-              dispatch({ type: "switch_user", userId: null });
+              logout();
               navigate("/");
             }}
             className="flex min-h-16 w-full items-center gap-3 px-5 text-left text-red-700 hover:bg-red-50"
@@ -213,6 +241,14 @@ export function OwnProfile() {
         </div>
       </section>
       <LocationSheet open={locOpen} onClose={() => setLocOpen(false)} />
+      <Modal open={passwordOpen} onClose={() => setPasswordOpen(false)} title="Zmień hasło">
+        <ChangePasswordForm
+          onDone={() => {
+            setPasswordOpen(false);
+            toast("Hasło zostało zmienione", { tone: "success" });
+          }}
+        />
+      </Modal>
     </Page>
   );
 }
@@ -291,10 +327,12 @@ export function PhotoPicker({
   value,
   onChange,
   error,
+  removable,
 }: {
   value: string;
   onChange: (v: string) => void;
   error?: string;
+  removable?: boolean;
 }) {
   return (
     <div>
@@ -317,7 +355,7 @@ export function PhotoPicker({
             }}
           />
         </label>
-        {AVATAR_PRESETS.map((p) => (
+        {AVATAR_PRESET_FILES.map((p) => (
           <button
             key={p}
             type="button"
@@ -329,11 +367,7 @@ export function PhotoPicker({
               value === p && "ring-[3px] ring-brand-600 ring-offset-2",
             )}
           >
-            <img
-              src={img(p, 160, 160, true)}
-              alt=""
-              className="size-16 rounded-full object-cover"
-            />
+            <img src={p} alt="" className="size-16 rounded-full object-cover" />
             {value === p && (
               <span className="absolute -right-1 -top-1 flex size-6 items-center justify-center rounded-full bg-brand-600 text-white">
                 <Check className="size-3.5" strokeWidth={3} />
@@ -341,10 +375,15 @@ export function PhotoPicker({
             )}
           </button>
         ))}
-        {value && !AVATAR_PRESETS.includes(value) && (
+        {value && !AVATAR_PRESET_FILES.includes(value) && (
           <span className="relative rounded-full ring-[3px] ring-brand-600 ring-offset-2">
             <Avatar src={value} alt="Wybrane zdjęcie" size={64} />
           </span>
+        )}
+        {removable && value && (
+          <Button size="sm" variant="ghost" onClick={() => onChange("")}>
+            Usuń zdjęcie
+          </Button>
         )}
       </div>
       {error && <p className="mt-1.5 text-[0.8125rem] font-semibold text-red-700">{error}</p>}
@@ -361,53 +400,90 @@ export const toggle = <T,>(list: T[], v: T, max = 99) =>
 
 export function ProfileEdit() {
   const me = useMe()!;
+  const { profile, setProfile } = useAuth();
   const { dispatch } = useStore();
   const toast = useToast();
-  const [f, setF] = useState({ ...me, hobbiesText: me.hobbies.join(", ") });
+  const currentPhoto = mediaUrl(profile?.avatarUrl) ?? "";
+  const [f, setF] = useState({
+    ...me,
+    name: profile?.displayName ?? me.name,
+    bio: profile?.bio ?? me.bio,
+    city: profile?.city ?? "",
+    photo: currentPhoto,
+    hobbiesText: me.hobbies.join(", "),
+  });
   const [tried, setTried] = useState(false);
-  const errors = {
+  const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState<unknown>();
+  const clientErrors = {
     name: f.name.trim().length < 2 ? "Podaj imię lub pseudonim (min. 2 znaki)" : "",
     bio: f.bio.trim().length < 20 ? "Opis powinien mieć co najmniej 20 znaków" : "",
     styles: f.styles.length < 1 ? "Wybierz przynajmniej jedną cechę" : "",
     interests: f.interests.length < 3 ? "Wybierz co najmniej 3 zainteresowania" : "",
   };
-  const invalid = Object.values(errors).some(Boolean);
-  const save = () => {
+  const errors = {
+    ...clientErrors,
+    name: fieldMessage(saveError, "displayName") ?? clientErrors.name,
+    bio: fieldMessage(saveError, "bio") ?? clientErrors.bio,
+    city: fieldMessage(saveError, "city") ?? "",
+  };
+  const invalid = Object.values(clientErrors).some(Boolean);
+  const save = async () => {
     setTried(true);
     if (invalid) return;
-    const { hobbiesText, ...rest } = f;
-    dispatch({
-      type: "update_profile",
-      patch: {
-        name: rest.name.trim(),
-        bio: rest.bio.trim(),
-        photo: rest.photo,
-        showAge: rest.showAge,
-        styles: rest.styles,
-        interests: rest.interests,
-        favActivities: rest.favActivities,
-        hobbies: hobbiesText
-          .split(",")
-          .map((h) => h.trim())
-          .filter(Boolean)
-          .slice(0, 6),
-      },
-    });
-    toast("Profil zapisany", { tone: "success" });
-    goBack("/app/profile");
+    setSaveError(undefined);
+    setBusy(true);
+    try {
+      const updated = await updateProfile({
+        displayName: f.name.trim(),
+        bio: f.bio.trim() || null,
+        city: f.city.trim() || null,
+      });
+      const withAvatar = await saveAvatar(f.photo, currentPhoto);
+      dispatch({
+        type: "update_profile",
+        patch: {
+          showAge: f.showAge,
+          styles: f.styles,
+          interests: f.interests,
+          favActivities: f.favActivities,
+          hobbies: f.hobbiesText
+            .split(",")
+            .map((h) => h.trim())
+            .filter(Boolean)
+            .slice(0, 6),
+        },
+      });
+      setProfile(withAvatar ?? updated);
+      toast("Profil zapisany", { tone: "success" });
+      goBack("/app/profile");
+    } catch (error) {
+      setSaveError(error);
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <div className="pb-32">
       <TopBar title="Edytuj profil" />
       <Page className="flex flex-col gap-7 pt-6">
-        <PhotoPicker value={f.photo} onChange={(photo) => setF({ ...f, photo })} />
+        <PhotoPicker value={f.photo} onChange={(photo) => setF({ ...f, photo })} removable />
         <Field id="pe-name" label="Imię lub pseudonim" error={tried ? errors.name : ""}>
           <TextInput
             id="pe-name"
             value={f.name}
-            maxLength={24}
+            maxLength={50}
             onChange={(e) => setF({ ...f, name: e.target.value })}
             invalid={tried && !!errors.name}
+          />
+        </Field>
+        <Field id="pe-city" label="Miasto" error={tried ? errors.city : ""}>
+          <TextInput
+            id="pe-city"
+            value={f.city}
+            maxLength={100}
+            onChange={(e) => setF({ ...f, city: e.target.value })}
+            invalid={tried && !!errors.city}
           />
         </Field>
         <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl bg-white px-4 ring-1 ring-ink-200">
@@ -485,14 +561,19 @@ export function ProfileEdit() {
         {tried && invalid && (
           <Notice tone="danger">Popraw zaznaczone pola, aby zapisać profil.</Notice>
         )}
+        {saveError !== undefined && (
+          <div role="alert">
+            <Notice tone="danger">{problemMessage(saveError)}</Notice>
+          </div>
+        )}
       </Page>
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-ink-200 bg-white/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur lg:left-[17rem]">
         <div className="mx-auto flex max-w-2xl gap-2">
           <Button size="lg" variant="ghost" onClick={() => goBack("/app/profile")}>
             Anuluj
           </Button>
-          <Button size="lg" block onClick={save}>
-            Zapisz zmiany
+          <Button size="lg" block onClick={() => void save()} disabled={busy}>
+            {busy ? "Zapisywanie…" : "Zapisz zmiany"}
           </Button>
         </div>
       </div>

@@ -1,126 +1,215 @@
-import { ArrowRight, CircleCheck, LayoutGrid, Pencil, Rocket, Zap } from "lucide-react";
-import { useMemo, useState } from "react";
-import { ACTIVITIES, CATEGORIES, QUICK_ACTIVITIES, activityById } from "../data/catalog";
+import { ArrowRight, CircleCheck, MapPin, Pencil, Rocket } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { VENUES } from "../data/demo";
-import type { ActivityId, Meeting } from "../data/types";
 import { VenueCard } from "../components/cards";
 import {
   buildCustomVenue,
-  CUSTOM_VENUE_ID,
   CustomPlaceTile,
   PlacePickerSheet,
   type CustomPlace,
 } from "../components/PlacePicker";
-import { MeetingCardFace } from "../components/SwipeDeck";
 import { TopBar } from "../components/Shell";
 import {
-  ActivityIcon,
   Button,
   cx,
   EmptyState,
   Field,
   Notice,
   SectionLabel,
+  Skeleton,
   TextArea,
   TextInput,
   useToast,
 } from "../components/ui";
+import { useAuth } from "../features/auth/AuthProvider";
+import { categoryActivity, categoryStyle } from "../features/categories/categories";
+import { useCategories } from "../features/categories/useCategories";
+import { createEvent, getEvent, saveEventImage, updateEvent } from "../features/events/api";
+import { EventCardFace, eventPhoto } from "../features/events/EventCardFace";
+import { EventImagePicker } from "../features/events/EventImagePicker";
+import {
+  defaultStart,
+  serverFieldError,
+  fromEvent,
+  toDateInput,
+  toEventRequest,
+  toTimeInput,
+  validateDraft,
+  type DraftErrors,
+  type EventDraft,
+} from "../features/events/form";
 import { goBack, navigate } from "../lib/router";
-import { distanceTo, filtersFor, uid, useMe, useStore } from "../store";
+import type { Schemas } from "../shared/api/client";
+import { mediaUrl } from "../shared/api/media";
+import { problemMessage } from "../shared/api/problems";
+import { distanceTo, useMe } from "../store";
 
-const STEPS = ["Co chcesz robić?", "Opisz spotkanie", "Wybierz miejsce", "Podsumowanie"];
+const STEPS = ["Kategoria", "Szczegóły", "Miejsce", "Podsumowanie"];
 
-export function Create() {
-  const { state, dispatch } = useStore();
+type Place =
+  | { kind: "venue"; venueId: string }
+  | { kind: "custom" }
+  | { kind: "existing"; address: string; position: { x: number; y: number } };
+
+const STEP_OF_FIELD: Record<string, number> = {
+  categoryId: 0,
+  title: 1,
+  description: 1,
+  startsAt: 1,
+  capacity: 1,
+  address: 2,
+  latitude: 2,
+  longitude: 2,
+};
+
+function emptyDraft(): EventDraft {
+  const start = defaultStart();
+  return {
+    categoryId: "",
+    title: "",
+    description: "",
+    date: toDateInput(start),
+    time: toTimeInput(start),
+    capacity: 4,
+    address: "",
+    position: { x: 0, y: 0 },
+  };
+}
+
+export function Create({ editId }: { editId?: string }) {
   const me = useMe()!;
+  const { profile } = useAuth();
   const toast = useToast();
+  const { categories, loading: categoriesLoading } = useCategories();
   const [step, setStep] = useState(0);
-  const [activity, setActivity] = useState<ActivityId | null>(null);
-  const [showAll, setShowAll] = useState(false);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [extra, setExtra] = useState("");
-  const [venueId, setVenueId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<EventDraft>(emptyDraft);
+  const [place, setPlace] = useState<Place | null>(null);
   const [customPlace, setCustomPlace] = useState<CustomPlace | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [image, setImage] = useState("");
+  const [currentImage, setCurrentImage] = useState("");
   const [touched, setTouched] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [serverError, setServerError] = useState<unknown>();
+  const [loadError, setLoadError] = useState<unknown>();
+  const [loaded, setLoaded] = useState(!editId);
   const [published, setPublished] = useState<string | null>(null);
-  const existing = state.meetings.find(
-    (m) => m.organizerId === me.id && (m.status === "active" || m.status === "matched"),
-  );
 
-  const act = activity ? activityById(activity) : null;
-  const pickActivity = (id: ActivityId) => {
-    // Własny punkt pasuje do każdej aktywności; lokale z listy – nie.
-    if (id !== activity && venueId !== CUSTOM_VENUE_ID) setVenueId(null);
-    setActivity(id);
-  };
-  const errors = {
-    title:
-      title.trim().length < 5
-        ? "Tytuł powinien mieć co najmniej 5 znaków"
-        : title.length > 60
-          ? "Maksymalnie 60 znaków"
-          : "",
-    description: description.trim().length < 10 ? "Dodaj krótki opis – co najmniej 10 znaków" : "",
-  };
+  useEffect(() => {
+    if (!editId) return;
+    getEvent(editId).then((event) => {
+      const existing = fromEvent(event);
+      setDraft(existing);
+      setPlace({ kind: "existing", address: existing.address, position: existing.position });
+      const photo = mediaUrl(event.imageUrl) ?? "";
+      setImage(photo);
+      setCurrentImage(photo);
+      setLoaded(true);
+    }, setLoadError);
+  }, [editId]);
 
-  const venues = useMemo(() => {
-    if (!act) return { promoted: [], regular: [] };
-    const radius = filtersFor(state, me).radiusKm * 1000;
-    const matching = VENUES.filter(
-      (v) => v.city === me.location.city && v.types.some((t) => act.venueTypes.includes(t)),
-    )
-      .map((v) => ({ v, d: distanceTo(me, v) ?? Infinity }))
-      .sort((a, b) => a.d - b.d);
-    // Promowane: tylko pasujące do aktywności i w promieniu; maks. 2, nie wypierają zwykłych rekomendacji
-    const promoted = matching.filter((x) => x.v.promoted && x.d <= radius * 1.2).slice(0, 2);
-    const regular = matching.filter((x) => !promoted.includes(x));
-    return { promoted: promoted.map((x) => x.v), regular: regular.map((x) => x.v) };
-  }, [act, me, state]);
-
+  const activity = categoryActivity(draft.categoryId);
+  const category = categories.find((c) => c.id === draft.categoryId);
   const customVenue = useMemo(
-    () => (customPlace && activity ? buildCustomVenue(customPlace, me, activity) : null),
-    [customPlace, activity, me],
+    () => (customPlace ? buildCustomVenue(customPlace, me, activity) : null),
+    [customPlace, me, activity],
   );
-  const isCustom = venueId === CUSTOM_VENUE_ID && !!customVenue;
+  const venues = useMemo(
+    () =>
+      VENUES.filter((v) => v.city === me.location.city)
+        .map((v) => ({ v, d: distanceTo(me, v) ?? Infinity }))
+        .sort((a, b) => a.d - b.d)
+        .map((x) => x.v),
+    [me],
+  );
+
+  const located: EventDraft = useMemo(() => {
+    if (place?.kind === "venue") {
+      const v = VENUES.find((x) => x.id === place.venueId)!;
+      return {
+        ...draft,
+        address: `${v.name}, ${v.address}`.slice(0, 200),
+        position: { x: v.x, y: v.y },
+      };
+    }
+    if (place?.kind === "custom" && customVenue)
+      return {
+        ...draft,
+        address: `${customVenue.name}, ${customVenue.address}`.slice(0, 200),
+        position: { x: customVenue.x, y: customVenue.y },
+      };
+    if (place?.kind === "existing")
+      return { ...draft, address: place.address, position: place.position };
+    return { ...draft, address: "" };
+  }, [draft, place, customVenue]);
+
+  const clientErrors = validateDraft(located);
+  const errorFor = (field: keyof DraftErrors) =>
+    serverFieldError(serverError, field) ?? (touched ? clientErrors[field] : undefined);
+
+  const stepValid = (s: number) =>
+    s === 0
+      ? !clientErrors.categoryId
+      : s === 1
+        ? !clientErrors.title &&
+          !clientErrors.description &&
+          !clientErrors.startsAt &&
+          !clientErrors.capacity
+        : s === 2
+          ? !clientErrors.address
+          : true;
 
   const next = () => {
-    if (step === 1) {
-      setTouched(true);
-      if (errors.title || errors.description) return;
-    }
+    setTouched(true);
+    if (!stepValid(step)) return;
+    setTouched(false);
     setStep((s) => s + 1);
     window.scrollTo({ top: 0 });
   };
 
-  const publish = () => {
-    if (!activity || !venueId) return;
-    if (state.offline)
-      return toast("Brak internetu – nie udało się opublikować", {
-        tone: "error",
-        sub: "Twoje dane zostały zachowane. Spróbuj ponownie.",
-      });
-    const meeting: Meeting = {
-      id: uid("m"),
-      organizerId: me.id,
-      activity,
-      title: title.trim(),
-      description: description.trim(),
-      extra: extra.trim() || undefined,
-      venueId,
-      customVenue: isCustom ? customVenue : undefined,
-      createdAt: state.now,
-      status: "active",
-      matchSeenBy: [],
-      delays: {},
-      arrivalIssues: {},
-    };
-    dispatch({ type: "publish", meeting });
-    setPublished(meeting.id);
+  const submit = async () => {
+    const invalidStep = [0, 1, 2].find((s) => !stepValid(s));
+    if (invalidStep !== undefined) {
+      setTouched(true);
+      setStep(invalidStep);
+      return;
+    }
+    setBusy(true);
+    setServerError(undefined);
+    try {
+      const request = toEventRequest(located);
+      const event = editId ? await updateEvent(editId, request) : await createEvent(request);
+      try {
+        await saveEventImage(event.id, image, currentImage);
+      } catch (error) {
+        toast(`Wydarzenie zapisane, ale nie zapisano zdjęcia. ${problemMessage(error)}`, {
+          tone: "error",
+        });
+      }
+      if (editId) {
+        toast("Zmiany zapisane", { tone: "success" });
+        navigate(`/app/organize/${event.id}`, { replace: true });
+      } else setPublished(event.id);
+    } catch (error) {
+      setServerError(error);
+      const field = Object.keys(STEP_OF_FIELD).find((f) => serverFieldError(error, f));
+      if (field) setStep(STEP_OF_FIELD[field]);
+    } finally {
+      setBusy(false);
+    }
   };
 
-  if (published) {
+  if (loadError)
+    return (
+      <>
+        <TopBar title="Edycja wydarzenia" />
+        <EmptyState icon={<MapPin className="size-9" />} title="Nie udało się wczytać wydarzenia">
+          {problemMessage(loadError)}
+        </EmptyState>
+      </>
+    );
+
+  if (published)
     return (
       <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-6 py-12 text-center">
         <div className="relative mb-8">
@@ -132,17 +221,10 @@ export function Create() {
             <Rocket className="size-11" />
           </span>
         </div>
-        <h1 className="text-3xl font-extrabold text-balance">
-          Twoje spotkanie jest aktywne. Czekamy na chętnych!
-        </h1>
+        <h1 className="text-3xl font-extrabold text-balance">Wydarzenie opublikowane!</h1>
         <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-600">
-          Pokazujemy je osobom w promieniu {filtersFor(state, me).radiusKm} km od miejsca spotkania.
-          Damy znać, gdy ktoś się zgłosi.
+          Pokazujemy je w feedzie innych osób. Zgłoszenia zobaczysz w panelu organizatora.
         </p>
-        <Notice tone="info" className="mt-6 text-left" title="Wskazówka do demo">
-          Przełącz konto w panelu Demo (np. na Olę), znajdź swoje spotkanie w Odkrywaj i przesuń w
-          prawo. Możesz też użyć „Symuluj zgłoszenie”.
-        </Notice>
         <div className="mt-8 flex w-full flex-col gap-2.5">
           <Button
             block
@@ -157,30 +239,24 @@ export function Create() {
         </div>
       </div>
     );
-  }
 
-  const draft: Meeting | null =
-    activity && venueId
-      ? {
-          id: "preview",
-          organizerId: me.id,
-          activity,
-          title: title || act!.titleHint,
-          description,
-          venueId,
-          customVenue: isCustom ? customVenue : undefined,
-          createdAt: state.now,
-          status: "active",
-          matchSeenBy: [],
-          delays: {},
-          arrivalIssues: {},
-        }
-      : null;
+  const fallbackPhoto = categoryStyle(draft.categoryId).photo;
+  const preview = {
+    title: located.title || "Tytuł wydarzenia",
+    description: located.description,
+    categoryId: located.categoryId,
+    categoryName: category?.name ?? "",
+    organizerName: profile?.displayName ?? me.name,
+    startsAt: toEventRequest(located).startsAt,
+    address: located.address,
+    freeSeats: located.capacity,
+    capacity: located.capacity,
+  };
 
   return (
     <div className="pb-32 lg:pb-12">
       <TopBar
-        title="Nowe spotkanie"
+        title={editId ? "Edycja wydarzenia" : "Nowe wydarzenie"}
         sub={`Krok ${step + 1} z 4 · ${STEPS[step]}`}
         onBack={() => (step === 0 ? goBack("/app") : setStep(step - 1))}
       />
@@ -204,169 +280,140 @@ export function Create() {
           ))}
         </div>
 
-        {existing && step === 0 && (
-          <Notice tone="warn" className="mt-4" title="Masz już aktywne spotkanie">
-            „{existing.title}” wciąż czeka na uczestnika.{" "}
-            <button
-              type="button"
-              className="font-bold underline"
-              onClick={() => navigate(`/app/organize/${existing.id}`)}
-            >
-              Przejdź do panelu
-            </button>
-          </Notice>
-        )}
+        {!loaded && <Skeleton className="mt-6 h-64" />}
 
-        {step === 0 && (
+        {loaded && step === 0 && (
           <section className="mt-6">
-            <h2 className="text-[1.75rem] font-extrabold">Co chcesz teraz robić?</h2>
+            <h2 className="text-[1.75rem] font-extrabold">Jakie wydarzenie organizujesz?</h2>
             <p className="mt-1 text-[0.9375rem] text-ink-600">
-              Spotkanie startuje od razu – bez wybierania dnia i godziny.
+              Wybierz kategorię – pomoże innym Cię znaleźć.
             </p>
-            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {QUICK_ACTIVITIES.map((q) => (
-                <ActivityTile
-                  key={q.id}
-                  id={q.id}
-                  label={q.label}
-                  selected={activity === q.id}
-                  onClick={() => pickActivity(q.id)}
+            {categoriesLoading && <Skeleton className="mt-5 h-40" />}
+            <div
+              className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3"
+              role="radiogroup"
+              aria-label="Kategoria"
+            >
+              {categories.map((c) => (
+                <CategoryTile
+                  key={c.id}
+                  category={c}
+                  selected={draft.categoryId === c.id}
+                  onClick={() => setDraft({ ...draft, categoryId: c.id })}
                 />
               ))}
-              <button
-                type="button"
-                onClick={() => setShowAll((s) => !s)}
-                aria-expanded={showAll}
-                className={cx(
-                  "flex aspect-square flex-col items-center justify-center gap-2 rounded-3xl p-3 text-center ring-1 transition",
-                  showAll || (activity && !QUICK_ACTIVITIES.some((q) => q.id === activity))
-                    ? "bg-ink-950 text-white ring-ink-950"
-                    : "bg-white ring-ink-200 hover:ring-ink-300",
-                )}
-              >
-                <LayoutGrid className="size-7" aria-hidden />
-                <span className="text-[0.9375rem] font-extrabold">Inna aktywność</span>
-              </button>
             </div>
-            {showAll && (
-              <div className="mt-6 flex flex-col gap-5 animate-fade-up">
-                {CATEGORIES.map((c) => (
-                  <div key={c.id}>
-                    <SectionLabel>{c.label}</SectionLabel>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {ACTIVITIES.filter((a) => a.category === c.id).map((a) => (
-                        <button
-                          key={a.id}
-                          type="button"
-                          aria-pressed={activity === a.id}
-                          onClick={() => pickActivity(a.id)}
-                          className={cx(
-                            "inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-bold ring-1 transition",
-                            activity === a.id
-                              ? "bg-ink-950 text-white ring-ink-950"
-                              : cx("bg-white ring-ink-200 hover:ring-ink-300"),
-                          )}
-                        >
-                          <span
-                            className={cx(
-                              "flex size-6 items-center justify-center rounded-full",
-                              activity === a.id ? "bg-white/15" : cx(c.tint, c.text),
-                            )}
-                          >
-                            <ActivityIcon id={a.id} className="size-3.5" />
-                          </span>
-                          {a.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
+            {errorFor("categoryId") && (
+              <p className="mt-3 text-[0.8125rem] font-semibold text-red-700" role="alert">
+                {errorFor("categoryId")}
+              </p>
             )}
           </section>
         )}
 
-        {step === 1 && act && (
+        {loaded && step === 1 && (
           <section className="mt-6 flex flex-col gap-5">
             <div>
-              <h2 className="text-[1.75rem] font-extrabold">Opisz spotkanie</h2>
+              <h2 className="text-[1.75rem] font-extrabold">Opisz wydarzenie</h2>
               <p className="mt-1 text-[0.9375rem] text-ink-600">
                 Krótko i konkretnie – ludzie decydują w kilka sekund.
               </p>
             </div>
             <Field
-              id="t"
+              id="ev-title"
               label="Tytuł"
-              counter={`${title.length}/60`}
-              error={touched ? errors.title : ""}
-              hint={`Np. „${act.titleHint}”`}
+              counter={`${draft.title.length}/100`}
+              error={errorFor("title")}
             >
               <TextInput
-                id="t"
-                value={title}
-                maxLength={60}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder={act.titleHint}
-                invalid={touched && !!errors.title}
-                aria-describedby={touched && errors.title ? "t-err" : "t-hint"}
+                id="ev-title"
+                value={draft.title}
+                maxLength={100}
+                onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+                invalid={!!errorFor("title")}
               />
             </Field>
-            {!title && (
-              <button
-                type="button"
-                onClick={() => setTitle(act.titleHint)}
-                className="-mt-2 self-start rounded-full bg-brand-50 px-3 py-2 text-[0.8125rem] font-bold text-brand-800 ring-1 ring-brand-200"
-              >
-                Użyj podpowiedzi: „{act.titleHint}”
-              </button>
-            )}
             <Field
-              id="d"
-              label="Krótki opis"
-              counter={`${description.length}/200`}
-              error={touched ? errors.description : ""}
+              id="ev-desc"
+              label="Opis"
+              counter={`${draft.description.length}/2000`}
+              error={errorFor("description")}
             >
               <TextArea
-                id="d"
-                value={description}
-                maxLength={200}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Mam godzinę wolnego, chętnie pogadam o wszystkim…"
-                invalid={touched && !!errors.description}
+                id="ev-desc"
+                value={draft.description}
+                maxLength={2000}
+                onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+                invalid={!!errorFor("description")}
               />
             </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field id="ev-date" label="Data" error={errorFor("startsAt")}>
+                <TextInput
+                  id="ev-date"
+                  type="date"
+                  value={draft.date}
+                  onChange={(e) => setDraft({ ...draft, date: e.target.value })}
+                  invalid={!!errorFor("startsAt")}
+                />
+              </Field>
+              <Field id="ev-time" label="Godzina">
+                <TextInput
+                  id="ev-time"
+                  type="time"
+                  value={draft.time}
+                  onChange={(e) => setDraft({ ...draft, time: e.target.value })}
+                  invalid={!!errorFor("startsAt")}
+                />
+              </Field>
+            </div>
             <Field
-              id="e"
-              label="Dodatkowe informacje (opcjonalnie)"
-              counter={`${extra.length}/120`}
-              hint="Np. jak Cię rozpoznać albo ile kosztuje wejście."
+              id="ev-capacity"
+              label="Limit miejsc"
+              hint="Ile osób możesz przyjąć (bez Ciebie)"
+              error={errorFor("capacity")}
             >
               <TextInput
-                id="e"
-                value={extra}
-                maxLength={120}
-                onChange={(e) => setExtra(e.target.value)}
-                placeholder="Będę przy wejściu"
+                id="ev-capacity"
+                type="number"
+                min={1}
+                max={1000}
+                value={Number.isNaN(draft.capacity) ? "" : draft.capacity}
+                onChange={(e) => setDraft({ ...draft, capacity: e.target.valueAsNumber })}
+                invalid={!!errorFor("capacity")}
               />
             </Field>
-            <Notice tone="info">
-              Nie podawaj numeru telefonu ani adresu – szczegóły ustalicie na czacie po akceptacji.
-            </Notice>
+            <EventImagePicker value={image} fallback={fallbackPhoto} onChange={setImage} />
           </section>
         )}
 
-        {step === 2 && act && (
+        {loaded && step === 2 && (
           <section className="mt-6">
-            <h2 className="text-[1.75rem] font-extrabold">Wybierz miejsce</h2>
+            <h2 className="text-[1.75rem] font-extrabold">Gdzie się spotykacie?</h2>
             <p className="mt-1 text-[0.9375rem] text-ink-600">
-              Proponujemy miejsca dopasowane do aktywności „{act.label}”, najbliżej Ciebie.
+              Wskaż punkt na mapie albo wybierz jedno z miejsc w okolicy.
             </p>
+            {place?.kind === "existing" && (
+              <button
+                type="button"
+                onClick={() => setPlace(place)}
+                className="mt-5 flex w-full items-center gap-3 rounded-3xl bg-white p-4 text-left ring-2 ring-brand-600"
+              >
+                <MapPin className="size-5 text-brand-600" aria-hidden />
+                <span className="flex-1">
+                  <span className="block text-xs font-bold uppercase text-ink-600">
+                    Obecne miejsce
+                  </span>
+                  <span className="block font-bold">{place.address}</span>
+                </span>
+              </button>
+            )}
             <div className="mt-5">
               <CustomPlaceTile
                 venue={customVenue}
                 me={me}
-                selected={isCustom}
-                onSelect={() => setVenueId(CUSTOM_VENUE_ID)}
+                selected={place?.kind === "custom"}
+                onSelect={() => setPlace({ kind: "custom" })}
                 onEdit={() => setPickerOpen(true)}
               />
             </div>
@@ -374,78 +421,60 @@ export function Create() {
               open={pickerOpen}
               onClose={() => setPickerOpen(false)}
               me={me}
-              activity={act.id}
+              activity={activity}
               initial={customPlace}
-              onSave={(place) => {
-                setCustomPlace(place);
-                setVenueId(CUSTOM_VENUE_ID);
+              onSave={(p) => {
+                setCustomPlace(p);
+                setPlace({ kind: "custom" });
                 setPickerOpen(false);
               }}
             />
-            {venues.promoted.length + venues.regular.length === 0 ? (
-              <EmptyState icon={<Zap className="size-9" />} title="Brak miejsc w tej okolicy">
-                W prototypie lokale są dostępne tylko dla Krakowa. Wskaż dowolne miejsce na mapie
-                powyżej, zmień lokalizację w profilu lub wybierz inną aktywność.
-              </EmptyState>
-            ) : (
+            {venues.length > 0 && (
               <div className="mt-6 flex flex-col gap-3">
-                {venues.promoted.length > 0 && (
-                  <>
-                    <div className="flex items-center justify-between">
-                      <SectionLabel>Promowane w okolicy</SectionLabel>
-                      <span className="text-xs text-ink-600">Lokal zapłacił za wyróżnienie</span>
-                    </div>
-                    {venues.promoted.map((v) => (
-                      <VenueCard
-                        key={v.id}
-                        venue={v}
-                        me={me}
-                        activity={act.id}
-                        mapOnDemand
-                        selected={venueId === v.id}
-                        onSelect={() => setVenueId(v.id)}
-                      />
-                    ))}
-                  </>
-                )}
-                <SectionLabel className="mt-3">Najbliżej Ciebie</SectionLabel>
-                {venues.regular.map((v) => (
+                <SectionLabel>Miejsca w okolicy</SectionLabel>
+                {venues.map((v) => (
                   <VenueCard
                     key={v.id}
                     venue={v}
                     me={me}
-                    activity={act.id}
+                    activity={activity}
                     mapOnDemand
-                    selected={venueId === v.id}
-                    onSelect={() => setVenueId(v.id)}
+                    selected={place?.kind === "venue" && place.venueId === v.id}
+                    onSelect={() => setPlace({ kind: "venue", venueId: v.id })}
                   />
                 ))}
               </div>
             )}
+            {errorFor("address") && (
+              <p className="mt-3 text-[0.8125rem] font-semibold text-red-700" role="alert">
+                {errorFor("address")}
+              </p>
+            )}
           </section>
         )}
 
-        {step === 3 && draft && (
+        {loaded && step === 3 && (
           <section className="mt-6">
-            <h2 className="text-[1.75rem] font-extrabold">Tak zobaczą Cię inni</h2>
+            <h2 className="text-[1.75rem] font-extrabold">Tak zobaczą je inni</h2>
             <p className="mt-1 text-[0.9375rem] text-ink-600">Sprawdź podgląd karty i opublikuj.</p>
             <div className="mx-auto mt-5 h-[32.5rem] max-w-sm">
-              <MeetingCardFace meeting={draft} preview />
+              <EventCardFace card={preview} photo={image || eventPhoto(preview)} />
             </div>
             <ul className="mx-auto mt-5 flex max-w-sm flex-col gap-2 text-sm text-ink-800">
               <li className="flex gap-2">
-                <CircleCheck className="size-5 shrink-0 text-emerald-700" aria-hidden /> Startuje
-                teraz, bez daty i godziny
+                <CircleCheck className="size-5 shrink-0 text-emerald-700" aria-hidden /> Limit
+                miejsc: {located.capacity}
               </li>
               <li className="flex gap-2">
-                <CircleCheck className="size-5 shrink-0 text-emerald-700" aria-hidden /> Dla Ciebie
-                i jednej osoby, którą zaakceptujesz
-              </li>
-              <li className="flex gap-2">
-                <CircleCheck className="size-5 shrink-0 text-emerald-700" aria-hidden /> Widoczne w
-                promieniu {filtersFor(state, me).radiusKm} km
+                <CircleCheck className="size-5 shrink-0 text-emerald-700" aria-hidden /> Zgłoszenia
+                akceptujesz w panelu organizatora
               </li>
             </ul>
+            {serverError !== undefined && (
+              <div role="alert" className="mx-auto mt-5 max-w-sm">
+                <Notice tone="danger">{problemMessage(serverError)}</Notice>
+              </div>
+            )}
           </section>
         )}
       </div>
@@ -462,22 +491,19 @@ export function Create() {
               >
                 Edytuj
               </Button>
-              <Button size="lg" block onClick={publish} icon={<Rocket className="size-5" />}>
-                Opublikuj teraz
+              <Button
+                size="lg"
+                block
+                onClick={() => void submit()}
+                disabled={busy}
+                icon={<Rocket className="size-5" />}
+              >
+                {busy ? "Zapisywanie…" : editId ? "Zapisz zmiany" : "Opublikuj"}
               </Button>
             </>
           ) : (
-            <Button
-              size="lg"
-              block
-              onClick={next}
-              disabled={(step === 0 && !activity) || (step === 2 && !venueId)}
-            >
-              {step === 0 && !activity
-                ? "Wybierz aktywność"
-                : step === 2 && !venueId
-                  ? "Wybierz miejsce"
-                  : "Dalej"}
+            <Button size="lg" block onClick={next} disabled={!loaded}>
+              Dalej
               <ArrowRight className="size-5" aria-hidden />
             </Button>
           )}
@@ -487,23 +513,23 @@ export function Create() {
   );
 }
 
-function ActivityTile({
-  id,
-  label,
+function CategoryTile({
+  category,
   selected,
   onClick,
 }: {
-  id: ActivityId;
-  label: string;
+  category: Schemas["Category"];
   selected: boolean;
   onClick: () => void;
 }) {
-  const a = activityById(id);
+  const style = categoryStyle(category.id, category.name);
+  const Icon = style.icon;
   return (
     <button
       type="button"
+      role="radio"
+      aria-checked={selected}
       onClick={onClick}
-      aria-pressed={selected}
       className={cx(
         "group relative flex aspect-square flex-col items-start justify-end overflow-hidden rounded-3xl p-3.5 text-left text-white ring-1 transition",
         selected
@@ -512,7 +538,7 @@ function ActivityTile({
       )}
     >
       <img
-        src={`https://images.unsplash.com/${a.photo}?auto=format&fit=crop&w=400&h=400&q=70`}
+        src={style.photo}
         alt=""
         className="absolute inset-0 size-full object-cover transition group-hover:scale-105"
       />
@@ -523,9 +549,9 @@ function ActivityTile({
           selected ? "bg-brand-600" : "bg-white/20 backdrop-blur",
         )}
       >
-        <ActivityIcon id={id} className="size-5" />
+        <Icon className="size-5" />
       </span>
-      <span className="relative text-[1.0625rem] font-extrabold">{label}</span>
+      <span className="relative text-[1.0625rem] font-extrabold">{category.name}</span>
       {selected && (
         <span className="absolute right-3 top-3 flex size-7 items-center justify-center rounded-full bg-brand-600">
           <CircleCheck className="size-4" aria-hidden />

@@ -392,10 +392,6 @@ export function StatusPill({
 export const MeetingStatusPill = ({ status }: { status: MeetingStatus }) => (
   <StatusPill {...MEETING_STATUS[status]} />
 );
-export const RequestStatusPill = ({ status }: { status: RequestStatus }) => (
-  <StatusPill {...REQUEST_STATUS[status]} />
-);
-
 /* ---------- Avatar ---------- */
 
 export function Avatar({
@@ -411,8 +407,23 @@ export function Avatar({
   ring?: boolean;
   className?: string;
 }) {
-  const url =
-    src.startsWith("blob:") || src.startsWith("data:") ? src : img(src, size * 3, size * 3, true);
+  const style = { width: `${size / 16}rem`, height: `${size / 16}rem` };
+  if (!src)
+    return (
+      <span
+        role="img"
+        aria-label={alt || undefined}
+        style={{ ...style, fontSize: `${size / 40}rem` }}
+        className={cx(
+          "flex shrink-0 items-center justify-center rounded-full bg-brand-100 font-extrabold text-brand-800",
+          ring && "ring-[3px] ring-white",
+          className,
+        )}
+      >
+        {alt.trim().charAt(0).toUpperCase() || "?"}
+      </span>
+    );
+  const url = isDirectUrl(src) ? src : img(src, size * 3, size * 3, true);
   return (
     <img
       src={url}
@@ -429,8 +440,10 @@ export function Avatar({
   );
 }
 
+const isDirectUrl = (src: string) => /^(blob:|data:|\/|https?:)/.test(src);
+
 export const photoUrl = (src: string, w = 800, h?: number) =>
-  src.startsWith("blob:") || src.startsWith("data:") ? src : img(src, w, h);
+  isDirectUrl(src) ? src : img(src, w, h);
 
 /* ---------- Pola formularzy ---------- */
 

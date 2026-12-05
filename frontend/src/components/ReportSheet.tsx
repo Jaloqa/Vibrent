@@ -19,7 +19,7 @@ const REASONS: Record<ReportKind, string[]> = {
   ],
   meeting: [
     "Propozycja wymaga wcześniejszej rezerwacji lub biletu",
-    "To wydarzenie grupowe, a nie spotkanie 1:1",
+    "Opis wprowadza w błąd",
     "Nieodpowiednie lub niebezpieczne miejsce",
     "Spam lub reklama",
     "Inne",
@@ -35,7 +35,7 @@ const REASONS: Record<ReportKind, string[]> = {
 const TITLES: Record<ReportKind, string> = {
   no_show: "Zgłoś nieobecność",
   abuse: "Zgłoś nadużycie",
-  meeting: "Zgłoś propozycję",
+  meeting: "Zgłoś wydarzenie",
   user: "Zgłoś profil",
 };
 
@@ -76,8 +76,6 @@ export function ReportSheet({
 
   const submit = () => {
     if (!reason) return setError("Wybierz powód zgłoszenia");
-    if (state.offline)
-      return setError("Brak internetu – zgłoszenie nie zostało wysłane. Spróbuj ponownie.");
     dispatch({
       type: "report",
       kind,

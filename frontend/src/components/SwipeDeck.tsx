@@ -6,6 +6,10 @@ import { computeEta, fmtDistance } from "../lib/eta";
 import { age, activeFor } from "../lib/time";
 import { commonInterests, distanceTo, findUser, useStore, venueOf } from "../store";
 import { ActivityChip, Avatar, Chip, cx, NowBadge, photoUrl } from "./ui";
+import { EventCardFace } from "../features/events/EventCardFace";
+import type { Schemas } from "../shared/api/client";
+
+type FeedCard = Schemas["FeedCard"];
 
 const THRESHOLD = 110;
 const reduceMotion = () =>
@@ -92,20 +96,17 @@ export function MeetingCardFace({
 }
 
 interface DeckProps {
-  meetings: Meeting[];
-  me: User;
-  /** wywoływane po animacji wylotu karty */
-  onSwipe: (dir: "left" | "right", m: Meeting) => void;
-  /** sprawdzenie przed animacją – false zatrzymuje kartę (np. brak internetu) */
-  canSwipe?: (dir: "left" | "right", m: Meeting) => boolean;
-  onOpen: (m: Meeting) => void;
+  cards: FeedCard[];
+  onSwipe: (dir: "left" | "right", card: FeedCard) => void;
+  canSwipe?: (dir: "left" | "right", card: FeedCard) => boolean;
+  onOpen: (card: FeedCard) => void;
 }
 
-export function SwipeDeck({ meetings, me, onSwipe, canSwipe, onOpen }: DeckProps) {
+export function SwipeDeck({ cards, onSwipe, canSwipe, onOpen }: DeckProps) {
   const [drag, setDrag] = useState({ dx: 0, dy: 0, active: false });
   const [leaving, setLeaving] = useState<null | "left" | "right">(null);
   const start = useRef<{ x: number; y: number; moved: boolean } | null>(null);
-  const top = meetings[0];
+  const top = cards[0];
   const deckRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -179,7 +180,7 @@ export function SwipeDeck({ meetings, me, onSwipe, canSwipe, onOpen }: DeckProps
         }
         className="relative min-h-0 flex-1 rounded-[1.875rem]"
       >
-        {meetings
+        {cards
           .slice(0, 3)
           .reverse()
           .map((m, i, arr) => {
@@ -215,7 +216,7 @@ export function SwipeDeck({ meetings, me, onSwipe, canSwipe, onOpen }: DeckProps
                 onPointerCancel={isTop ? onPointerUp : undefined}
                 aria-hidden={!isTop}
               >
-                <MeetingCardFace meeting={m} me={me} />
+                <EventCardFace card={m} />
                 {isTop && (
                   <>
                     <div

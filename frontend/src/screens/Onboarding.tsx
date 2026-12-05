@@ -10,10 +10,26 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { INTERESTS, STYLE_GROUPS, STYLES } from "../data/catalog";
-import type { User, UserLocation } from "../data/types";
-import { Avatar, Button, cx, Field, IconButton, Logo, TextArea, TextInput } from "../components/ui";
+import type { UserLocation } from "../data/types";
+import {
+  Avatar,
+  Button,
+  cx,
+  Field,
+  IconButton,
+  Logo,
+  Notice,
+  TextArea,
+  TextInput,
+  useToast,
+} from "../components/ui";
+import { useAuth } from "../features/auth/AuthProvider";
+import { saveAvatar, updateProfile } from "../features/profile/api";
+import { mediaUrl } from "../shared/api/media";
 import { navigate } from "../lib/router";
-import { uid, useStore } from "../store";
+import { ApiError } from "../shared/api/client";
+import { fieldMessage, problemMessage } from "../shared/api/problems";
+import { useStore } from "../store";
 import { ChipGroup, PhotoPicker } from "./Profile";
 import { simulatedPosition } from "../components/Location";
 
@@ -40,6 +56,11 @@ function yearsSince(date: string) {
 
 export function Onboarding() {
   const { dispatch } = useStore();
+  const { register, setProfile } = useAuth();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [accountError, setAccountError] = useState<string>();
+  const [submitError, setSubmitError] = useState<string>();
   const [step, setStep] = useState(0);
   const [tried, setTried] = useState(false);
   const [showPw, setShowPw] = useState(false);
@@ -90,28 +111,70 @@ export function Onboarding() {
   const e = tried ? (errs[step] ?? {}) : {};
   const stepValid = !Object.values(errs[step] ?? {}).some(Boolean);
 
-  const next = () => {
+  const finish = async () => {
+    setBusy(true);
+    setSubmitError(undefined);
+    try {
+      const registered = await register({
+        email: f.email.trim(),
+        password: f.password,
+        displayName: f.name.trim(),
+      });
+      let profile = registered;
+      try {
+        profile = await updateProfile({
+          displayName: registered.displayName,
+          bio: f.bio.trim(),
+          city: f.location?.city ?? null,
+        });
+        profile = (await saveAvatar(f.photo, "")) ?? profile;
+      } catch (err) {
+        toast(`Konto założone, ale nie zapisano profilu: ${problemMessage(err)}`, {
+          tone: "error",
+        });
+      }
+      setProfile(profile);
+      dispatch({
+        type: "sync_account",
+        account: {
+          id: profile.id,
+          name: profile.displayName,
+          photo: mediaUrl(profile.avatarUrl) ?? "",
+          city: profile.city ?? f.location?.city,
+          bio: profile.bio ?? f.bio.trim(),
+          email: profile.email,
+        },
+      });
+      dispatch({
+        type: "update_profile",
+        patch: {
+          birthYear: new Date(f.birth).getFullYear(),
+          showAge: f.showAge,
+          styles: f.styles,
+          interests: f.interests,
+          location: f.location!,
+        },
+      });
+      return true;
+    } catch (err) {
+      const message =
+        fieldMessage(err, "email") ?? fieldMessage(err, "password") ?? problemMessage(err);
+      if (err instanceof ApiError && (err.code === "Auth.EmailTaken" || err.status === 400)) {
+        setAccountError(message);
+        setStep(0);
+      } else setSubmitError(message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const next = async () => {
     setTried(true);
     if (!stepValid) return;
     setTried(false);
-    if (step === 5) {
-      const user: User = {
-        id: uid("u_new"),
-        name: f.name.trim(),
-        birthYear: new Date(f.birth).getFullYear(),
-        showAge: f.showAge,
-        photo: f.photo,
-        bio: f.bio.trim(),
-        styles: f.styles,
-        interests: f.interests,
-        hobbies: [],
-        favActivities: [],
-        location: f.location!,
-        travelMode: "walk",
-        email: f.email,
-      };
-      dispatch({ type: "register", user });
-    }
+    if (step === 0) setAccountError(undefined);
+    if (step === 5 && !(await finish())) return;
     setStep((s) => s + 1);
     window.scrollTo({ top: 0 });
   };
@@ -206,10 +269,18 @@ export function Onboarding() {
                   </button>
                 </div>
               </Field>
+              {accountError && (
+                <div role="alert">
+                  <Notice tone="danger">{accountError}</Notice>
+                </div>
+              )}
               <p className="text-xs leading-relaxed text-ink-600">
                 Zakładając konto, akceptujesz regulamin i politykę prywatności. Twój e-mail nigdy
                 nie będzie widoczny dla innych.
               </p>
+              <Button variant="ghost" block onClick={() => navigate("/login")}>
+                Masz już konto? Zaloguj się
+              </Button>
             </div>
           )}
 
@@ -452,9 +523,17 @@ export function Onboarding() {
               </Button>
             </div>
           ) : (
-            <Button block size="lg" onClick={next}>
-              {step === 5 ? "Zakończ" : "Dalej"} <ArrowRight className="size-5" aria-hidden />
-            </Button>
+            <div className="flex flex-col gap-2">
+              {submitError && (
+                <div role="alert">
+                  <Notice tone="danger">{submitError}</Notice>
+                </div>
+              )}
+              <Button block size="lg" onClick={() => void next()} disabled={busy}>
+                {busy ? "Zakładanie konta…" : step === 5 ? "Zakończ" : "Dalej"}{" "}
+                <ArrowRight className="size-5" aria-hidden />
+              </Button>
+            </div>
           )}
         </div>
       </div>

@@ -897,7 +897,7 @@ components:
       properties:
         accessToken:
           type: string
-          description: JWT to send as `Authorization: Bearer <token>`
+          description: "JWT to send as `Authorization: Bearer <token>`"
         expiresAt:
           type: string
           format: date-time
