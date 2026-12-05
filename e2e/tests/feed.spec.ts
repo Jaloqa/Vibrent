@@ -3,8 +3,10 @@ import { API_URL, CATEGORY, createEventViaApi, registerViaApi, signIn } from "./
 
 const soon = () => new Date(Date.now() + 20 * 60 * 1000).toISOString();
 
+const deck = (page: Page) => page.locator('[aria-roledescription="talia kart"]');
+
 async function topCardTitle(page: Page) {
-  const heading = page.getByRole("heading", { level: 3 }).first();
+  const heading = deck(page).getByRole("heading", { level: 3 }).first();
   await expect(heading).toBeVisible();
   return (await heading.textContent())!.trim();
 }
@@ -25,8 +27,8 @@ test("Should_RemoveCard_When_Disliked", async ({ page, request }) => {
   await expect(page.getByRole("status")).toContainText("Pominięto wydarzenie");
 
   await page.reload();
-  await expect(page.getByRole("heading", { level: 3 }).first()).toBeVisible();
-  await expect(page.getByRole("heading", { level: 3, name: title, exact: true })).toHaveCount(0);
+  await expect(deck(page).getByRole("heading", { level: 3 }).first()).toBeVisible();
+  await expect(deck(page).getByRole("heading", { level: 3, name: title, exact: true })).toHaveCount(0);
 });
 
 test("Should_CreatePendingApplication_When_Liked", async ({ page, request }) => {
@@ -52,10 +54,9 @@ test("Should_ShowOnlySelectedCategory_When_CategoryChosen", async ({ page, reque
 
   await page.getByRole("group", { name: "Kategoria" }).getByRole("button", { name: "Imprezy" }).click();
 
-  await expect(page.getByRole("heading", { level: 3 }).first()).toBeVisible();
-  const deck = page.locator('[aria-roledescription="talia kart"]');
-  await expect(deck.getByText("Imprezy", { exact: true }).first()).toBeVisible();
-  await expect(deck.getByText("Sport", { exact: true })).toHaveCount(0);
+  await expect(deck(page).getByRole("heading", { level: 3 }).first()).toBeVisible();
+  await expect(deck(page).getByText("Imprezy", { exact: true }).first()).toBeVisible();
+  await expect(deck(page).getByText("Sport", { exact: true })).toHaveCount(0);
 });
 
 test("Should_OpenDetails_When_CardInfoClicked", async ({ page, request }) => {
