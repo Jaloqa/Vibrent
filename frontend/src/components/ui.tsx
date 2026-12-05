@@ -392,10 +392,6 @@ export function StatusPill({
 export const MeetingStatusPill = ({ status }: { status: MeetingStatus }) => (
   <StatusPill {...MEETING_STATUS[status]} />
 );
-export const RequestStatusPill = ({ status }: { status: RequestStatus }) => (
-  <StatusPill {...REQUEST_STATUS[status]} />
-);
-
 /* ---------- Avatar ---------- */
 
 export function Avatar({

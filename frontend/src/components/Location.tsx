@@ -33,7 +33,7 @@ const LOCATE_MS = 900;
 
 /** Udostępnienie / odświeżenie bieżącej lokalizacji z symulowanym czasem pobierania. */
 export function useLocationActions() {
-  const { state, dispatch } = useStore();
+  const { dispatch } = useStore();
   const me = useMe();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -42,13 +42,6 @@ export function useLocationActions() {
 
   const locate = (onDone?: () => void) => {
     if (!me || busy) return;
-    if (state.offline) {
-      toast("Brak internetu – nie udało się pobrać lokalizacji", {
-        tone: "error",
-        sub: "Spróbuj ponownie po odzyskaniu połączenia.",
-      });
-      return;
-    }
     const first = me.location.mode !== "gps";
     setBusy(true);
     timer.current = setTimeout(() => {
