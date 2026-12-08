@@ -29,6 +29,7 @@ import {
   Button,
   Chip,
   cx,
+  DemoBadge,
   EmptyState,
   Field,
   Modal,
@@ -270,6 +271,9 @@ export function UserProfile({ id }: { id: string }) {
     <>
       <TopBar title={u.name} sub="Profil publiczny" />
       <Page className="pt-6">
+        <DemoBadge className="mb-4">
+          Profil demonstracyjny – zgłoszenia i blokady działają tylko w tej przeglądarce
+        </DemoBadge>
         <ProfileBody user={u} viewer={me} />
         <div className="mt-6 flex flex-wrap gap-2">
           <Button
