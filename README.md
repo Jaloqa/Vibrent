@@ -23,6 +23,24 @@ If a port is already taken on your machine, change `WEB_PORT`, `API_PORT`, `DB_P
 | RustFS console | http://localhost:9001 |
 | PostgreSQL | localhost:5433 |
 
+## Default local credentials
+
+These come from `.env.example` and are meant only for running the app on your own machine. Change them in `.env` anywhere else; `.env` is git-ignored.
+
+| What | Login | Password / key |
+|---|---|---|
+| PostgreSQL (database `vibrent`, `localhost:5433`) | `vibrent` | `vibrent` |
+| RustFS console (http://localhost:9001) | `vibrent` | `change-me-rustfs-secret` |
+| Demo accounts in the app (see below) | e.g. `kuba@demo.vibrent.pl` | `Demo1234!` |
+| Admin in the app, created by the seed | `admin@demo.vibrent.pl` | `Demo1234!` |
+| Admin created by the end-to-end tests | `admin@e2e.vibrent.pl` | `Admin1234!` |
+
+The API signs its tokens with `JWT_SIGNING_KEY` from `.env`; changing it signs everyone out. There is no admin sign-up: to make any account an admin, run the query below and sign in again.
+
+```
+docker compose exec db psql -U vibrent -d vibrent -c "UPDATE \"Users\" SET \"Role\" = 'Admin' WHERE \"Email\" = '<email>';"
+```
+
 ## Demo accounts
 
 The seed creates accounts, events with images stored in RustFS and sample applications through the API. Running it again changes nothing. All accounts use the password `Demo1234!`:
@@ -50,3 +68,5 @@ cd e2e && npm ci && npm run test:docker
 ```
 
 The end-to-end tests run against the Compose stack in the official Playwright Docker image (desktop and mobile viewports) and write a JUnit report to `e2e/results/junit.xml`.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs all of these on every pull request, and also checks that `frontend/src/shared/api/schema.ts` matches `contracts/openapi.yaml`.
