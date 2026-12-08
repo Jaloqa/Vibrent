@@ -4,13 +4,17 @@ A web app for joining social events by swiping event cards. Organizers accept or
 
 ## Run everything
 
-Requirements: Docker with Compose, and Node.js 24 for the seed and the tests.
+Requirements: Docker with Compose. Node.js 24 is needed only for frontend development and the end-to-end tests.
 
 ```
 cp .env.example .env
-docker compose up -d --build
-cd frontend && npm install && npm run seed
+docker compose up -d --build --wait
+docker compose run --rm seed
 ```
+
+`docker compose run --rm seed` fills the database with demo data through the API and grants the admin role. With Node.js installed, `cd frontend && npm install && npm run seed` does the same. To start from an empty database, run `docker compose down -v`.
+
+If a port is already taken on your machine, change `WEB_PORT`, `API_PORT`, `DB_PORT`, `RUSTFS_PORT` or `RUSTFS_CONSOLE_PORT` in `.env`.
 
 | Service | URL |
 |---|---|
@@ -21,7 +25,7 @@ cd frontend && npm install && npm run seed
 
 ## Demo accounts
 
-`npm run seed` creates accounts, events with images stored in RustFS and sample applications through the API. Running it again changes nothing. All accounts use the password `Demo1234!`:
+The seed creates accounts, events with images stored in RustFS and sample applications through the API. Running it again changes nothing. All accounts use the password `Demo1234!`:
 
 | Account | Scenario |
 |---|---|
