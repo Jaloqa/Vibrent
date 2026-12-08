@@ -9,7 +9,7 @@ Agreed stack for Vibrent (frontend, backend, infrastructure), aligned with the p
 | Docker | Container images and isolated environments |
 | Docker Compose | Running the whole system locally: API + database + object storage + frontend (nginx) |
 | RustFS | S3-compatible object storage written in Rust (MinIO alternative), used for avatars and event images |
-| GitHub Actions (TBD) | CI: build and tests on every pull request |
+| GitHub Actions | CI on every pull request: backend build and tests, frontend type check, tests and build, API types in sync with the contract, end-to-end tests against Docker Compose |
 | PostGIS (TBD) | Geospatial queries for the radius-based event feed, if plain lat/lng filtering is not enough |
 
 ## Frontend
