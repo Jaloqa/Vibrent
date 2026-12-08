@@ -9,6 +9,29 @@ namespace Vibrent.Api.UnitTests.Domain;
 public sealed class EventTests
 {
     [Fact]
+    public void Should_StoreStartInUtc_When_CreatedWithLocalOffset()
+    {
+        var startsAt = new DateTimeOffset(2026, 12, 1, 20, 0, 0, TimeSpan.FromHours(1));
+
+        var @event = CreateEvent(startsAt: startsAt);
+
+        @event.StartsAt.Offset.ShouldBe(TimeSpan.Zero);
+        @event.StartsAt.ShouldBe(startsAt);
+    }
+
+    [Fact]
+    public void Should_StoreStartInUtc_When_UpdatedWithLocalOffset()
+    {
+        var @event = CreateEvent();
+        var startsAt = new DateTimeOffset(2026, 12, 2, 18, 30, 0, TimeSpan.FromHours(2));
+
+        @event.UpdateDetails(@event.CategoryId, @event.Title, @event.Description, startsAt, @event.Address, @event.Latitude, @event.Longitude, @event.ImageUrl, Now);
+
+        @event.StartsAt.Offset.ShouldBe(TimeSpan.Zero);
+        @event.StartsAt.ShouldBe(startsAt);
+    }
+
+    [Fact]
     public void Should_CreateSwipe_When_UserLikesActiveEvent()
     {
         var @event = CreateEvent();
