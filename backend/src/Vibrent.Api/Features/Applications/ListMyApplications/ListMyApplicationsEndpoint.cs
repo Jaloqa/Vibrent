@@ -13,11 +13,11 @@ internal static class ListMyApplicationsEndpoint
             ClaimsPrincipal principal,
             ISender sender,
             CancellationToken cancellationToken,
-            ApplicationStatus? status,
+            EnumName<ApplicationStatus>? status,
             int page = PaginationExtensions.DefaultPage,
             int pageSize = PaginationExtensions.DefaultPageSize) =>
         {
-            var query = new ListMyApplicationsQuery(principal.GetUserId(), status, page, pageSize);
+            var query = new ListMyApplicationsQuery(principal.GetUserId(), status?.Value, page, pageSize);
 
             return Results.Ok(await sender.Send(query, cancellationToken));
         })

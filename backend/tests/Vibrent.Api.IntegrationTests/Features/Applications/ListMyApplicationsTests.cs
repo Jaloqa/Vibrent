@@ -33,6 +33,18 @@ public sealed class ListMyApplicationsTests(ApiFactory factory)
         page.Items.ShouldAllBe(item => item.Status == ApplicationStatus.Pending && item.EventStatus == EventState.Active);
     }
 
+    [Theory]
+    [InlineData("1")]
+    [InlineData("Unknown")]
+    public async Task Should_ReturnBadRequest_When_StatusIsNotEnumName(string status)
+    {
+        using var participant = await factory.SignedInClientAsync();
+
+        using var response = await participant.GetAsync($"/applications/mine?status={status}");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
     [Fact]
     public async Task Should_ShowCancelledEventStatus_When_OrganizerCancelledEvent()
     {

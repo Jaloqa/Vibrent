@@ -14,11 +14,11 @@ internal static class ListEventApplicationsEndpoint
             ClaimsPrincipal principal,
             ISender sender,
             CancellationToken cancellationToken,
-            ApplicationStatus? status,
+            EnumName<ApplicationStatus>? status,
             int page = PaginationExtensions.DefaultPage,
             int pageSize = PaginationExtensions.DefaultPageSize) =>
         {
-            var query = new ListEventApplicationsQuery(eventId, principal.GetUserId(), status, page, pageSize);
+            var query = new ListEventApplicationsQuery(eventId, principal.GetUserId(), status?.Value, page, pageSize);
             var result = await sender.Send(query, cancellationToken);
 
             return result.IsSuccess
