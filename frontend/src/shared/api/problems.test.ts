@@ -24,6 +24,12 @@ describe("problemMessage", () => {
     expect(problemMessage(problem(400))).toContain("Nieprawidłowe dane");
   });
 
+  it("Should_ExplainImageRules_When_FileFieldIsRejected", () => {
+    const error = problem(400, undefined, { fieldErrors: { File: ["Too large"] } });
+
+    expect(problemMessage(error)).toBe("Wybierz zdjęcie JPEG, PNG lub WebP do 5 MB.");
+  });
+
   it("Should_ReturnGenericMessage_When_ErrorIsNotApiError", () => {
     expect(problemMessage(new Error("boom"))).toContain("Coś poszło nie tak");
   });

@@ -46,6 +46,8 @@ export function problemMessage(error: unknown): string {
   if (error.kind === "network") return STATUS_MESSAGES[0];
   if (error.code && CODE_MESSAGES[error.code]) return CODE_MESSAGES[error.code];
   if (error.code && error.title) return error.title;
+  const fileError = fieldMessage(error, "file");
+  if (fileError) return fileError;
   if (error.status >= 500) return SERVER_MESSAGE;
   return STATUS_MESSAGES[error.status] ?? GENERIC_MESSAGE;
 }

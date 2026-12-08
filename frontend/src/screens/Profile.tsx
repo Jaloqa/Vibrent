@@ -17,6 +17,7 @@ import { useState, type ReactNode } from "react";
 import { ACTIVITIES, INTERESTS, STYLE_GROUPS, STYLES, activityById } from "../data/catalog";
 import { AVATAR_PRESET_FILES, saveAvatar, updateProfile } from "../features/profile/api";
 import { ChangePasswordForm } from "../features/profile/ChangePasswordForm";
+import { IMAGE_TOO_LARGE, isImageTooLarge } from "../shared/api/images";
 import { mediaUrl } from "../shared/api/media";
 import { fieldMessage, problemMessage } from "../shared/api/problems";
 import type { ActivityId, User } from "../data/types";
@@ -334,6 +335,8 @@ export function PhotoPicker({
   error?: string;
   removable?: boolean;
 }) {
+  const [tooLarge, setTooLarge] = useState(false);
+  const shownError = error || (tooLarge ? IMAGE_TOO_LARGE : "");
   return (
     <div>
       <p className="text-sm font-bold">Zdjęcie profilowe</p>
@@ -349,6 +352,11 @@ export function PhotoPicker({
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (!f) return;
+              setTooLarge(isImageTooLarge(f));
+              if (isImageTooLarge(f)) {
+                e.target.value = "";
+                return;
+              }
               const r = new FileReader();
               r.onload = () => onChange(String(r.result));
               r.readAsDataURL(f);
@@ -386,7 +394,11 @@ export function PhotoPicker({
           </Button>
         )}
       </div>
-      {error && <p className="mt-1.5 text-[0.8125rem] font-semibold text-red-700">{error}</p>}
+      {shownError && (
+        <p role="alert" className="mt-1.5 text-[0.8125rem] font-semibold text-red-700">
+          {shownError}
+        </p>
+      )}
       <p className="mt-1.5 flex items-center gap-1 text-[0.8125rem] text-ink-600">
         <Camera className="size-3.5" aria-hidden /> Wyraźna twarz zwiększa zaufanie i szansę na
         akceptację.

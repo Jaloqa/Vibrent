@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { imageChange, imageForm } from "./images";
+import { imageChange, imageForm, isImageTooLarge, MAX_IMAGE_BYTES } from "./images";
 
 describe("imageChange", () => {
   it("Should_Keep_When_SelectionUnchanged", () => {
@@ -25,5 +25,15 @@ describe("imageForm", () => {
     const form = imageForm(new Blob(["x"], { type: "image/png" }));
 
     expect(form.get("file")).toBeInstanceOf(Blob);
+  });
+});
+
+describe("isImageTooLarge", () => {
+  it("Should_AllowImage_When_ExactlyAtLimit", () => {
+    expect(isImageTooLarge(new Blob([new Uint8Array(MAX_IMAGE_BYTES)]))).toBe(false);
+  });
+
+  it("Should_RejectImage_When_OverLimit", () => {
+    expect(isImageTooLarge(new Blob([new Uint8Array(MAX_IMAGE_BYTES + 1)]))).toBe(true);
   });
 });
