@@ -1,5 +1,7 @@
 import { ImagePlus, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { Button } from "../../components/ui";
+import { IMAGE_TOO_LARGE, isImageTooLarge } from "../../shared/api/images";
 
 export function EventImagePicker({
   value,
@@ -10,6 +12,7 @@ export function EventImagePicker({
   fallback: string;
   onChange: (value: string) => void;
 }) {
+  const [tooLarge, setTooLarge] = useState(false);
   return (
     <div>
       <p className="text-sm font-bold">Zdjęcie wydarzenia (opcjonalnie)</p>
@@ -31,6 +34,11 @@ export function EventImagePicker({
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 if (!file) return;
+                setTooLarge(isImageTooLarge(file));
+                if (isImageTooLarge(file)) {
+                  e.target.value = "";
+                  return;
+                }
                 const reader = new FileReader();
                 reader.onload = () => onChange(String(reader.result));
                 reader.readAsDataURL(file);
@@ -49,6 +57,11 @@ export function EventImagePicker({
           )}
         </div>
       </div>
+      {tooLarge && (
+        <p role="alert" className="mt-1.5 text-[0.8125rem] font-semibold text-red-700">
+          {IMAGE_TOO_LARGE}
+        </p>
+      )}
       <p className="mt-1.5 text-[0.8125rem] text-ink-600">
         JPEG, PNG lub WebP do 5 MB. Bez zdjęcia pokażemy grafikę kategorii.
       </p>
