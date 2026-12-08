@@ -417,14 +417,11 @@ export function ProfileEdit() {
   const [saveError, setSaveError] = useState<unknown>();
   const clientErrors = {
     name: f.name.trim().length < 2 ? "Podaj imię lub pseudonim (min. 2 znaki)" : "",
-    bio: f.bio.trim().length < 20 ? "Opis powinien mieć co najmniej 20 znaków" : "",
-    styles: f.styles.length < 1 ? "Wybierz przynajmniej jedną cechę" : "",
-    interests: f.interests.length < 3 ? "Wybierz co najmniej 3 zainteresowania" : "",
   };
   const errors = {
     ...clientErrors,
     name: fieldMessage(saveError, "displayName") ?? clientErrors.name,
-    bio: fieldMessage(saveError, "bio") ?? clientErrors.bio,
+    bio: fieldMessage(saveError, "bio") ?? "",
     city: fieldMessage(saveError, "city") ?? "",
   };
   const invalid = Object.values(clientErrors).some(Boolean);
@@ -503,13 +500,13 @@ export function ProfileEdit() {
         <Field
           id="pe-bio"
           label="Krótki opis"
-          counter={`${f.bio.length}/160`}
+          counter={`${f.bio.length}/500`}
           error={tried ? errors.bio : ""}
         >
           <TextArea
             id="pe-bio"
             value={f.bio}
-            maxLength={160}
+            maxLength={500}
             onChange={(e) => setF({ ...f, bio: e.target.value })}
             invalid={tried && !!errors.bio}
           />
@@ -522,16 +519,14 @@ export function ProfileEdit() {
           value={f.styles}
           onChange={(styles) => setF({ ...f, styles })}
           max={5}
-          error={tried ? errors.styles : ""}
         />
         <ChipGroup
           label="Zainteresowania"
-          sub="Min. 3, maks. 8"
+          sub="Maks. 8"
           options={INTERESTS}
           value={f.interests}
           onChange={(interests) => setF({ ...f, interests })}
           max={8}
-          error={tried ? errors.interests : ""}
         />
         <Field id="pe-hob" label="Hobby" hint="Oddziel przecinkami, np. Wspinaczka, Ceramika">
           <TextInput

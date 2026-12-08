@@ -11,6 +11,22 @@ async function fillProfileExtras(page: Page) {
     await interests.getByRole("button", { name, exact: true }).click();
 }
 
+test("Should_SaveProfile_When_OnlyAccountFieldsAreFilled", async ({ page, request }) => {
+  const account = await registerViaApi(request, "Kasia");
+  await signIn(page, account);
+
+  await page.goto("/#/app/profile/edit");
+  await page.getByLabel("Imię lub pseudonim").fill("Kasia Bez Opisu");
+  await page.getByLabel("Krótki opis").fill("");
+  await page.getByRole("button", { name: "Zapisz zmiany" }).click();
+
+  await expect(page.getByText("Profil zapisany")).toBeVisible();
+  const me = await request.get(`${API_URL}/users/me`, {
+    headers: { Authorization: `Bearer ${account.token}` },
+  });
+  expect(await me.json()).toMatchObject({ displayName: "Kasia Bez Opisu", bio: null });
+});
+
 test("Should_UpdateProfileAndAvatar", async ({ page, request }) => {
   const account = await registerViaApi(request, "Zosia");
   await signIn(page, account);
