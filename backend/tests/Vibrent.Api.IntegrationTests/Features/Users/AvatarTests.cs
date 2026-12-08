@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
 using Shouldly;
 using Vibrent.Api.Features.Users;
 using Vibrent.Api.IntegrationTests.Features.Applications;
@@ -66,6 +67,7 @@ public sealed class AvatarTests(ApiFactory factory)
         using var response = await client.UploadAsync("/users/me/avatar", tooLarge);
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").TryGetProperty("File", out _).ShouldBeTrue();
     }
 
     [Fact]
