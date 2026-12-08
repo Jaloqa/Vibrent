@@ -47,6 +47,12 @@ services:
       Storage__CreateBucketOnStartup: "true"
     ports:
       - "${API_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q ' 200 '"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
     depends_on:
       db:
         condition: service_healthy
@@ -61,7 +67,39 @@ services:
     ports:
       - "${WEB_PORT:-3000}:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+
+  seed-data:
+    image: node:24-alpine
+    profiles: [seed]
+    working_dir: /app
+    volumes:
+      - ./frontend:/app:ro
+    environment:
+      SEED_API_URL: http://api:8080
+      SEED_GRANT_ADMIN: "false"
+    command: ["node", "scripts/seed/seed.ts"]
+    depends_on:
+      api:
+        condition: service_healthy
+
+  seed:
+    image: postgres:17-alpine
+    profiles: [seed]
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB:-vibrent}
+      PGUSER: ${POSTGRES_USER:-vibrent}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        psql -v ON_ERROR_STOP=1 -q -c "UPDATE \"Users\" SET \"Role\" = 'Admin' WHERE \"Email\" = 'admin@demo.vibrent.pl';"
+        && echo "Demo data ready. Password for every demo account: Demo1234!  Admin: admin@demo.vibrent.pl"
+    depends_on:
+      seed-data:
+        condition: service_completed_successfully
 
 volumes:
   postgres-data:
