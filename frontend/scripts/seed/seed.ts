@@ -56,6 +56,17 @@ async function image(file: string): Promise<FormData> {
   return form;
 }
 
+async function waitForApi(): Promise<void> {
+  const deadline = Date.now() + 120_000;
+  for (;;) {
+    try {
+      if ((await fetch(`${API}/health`)).ok) return;
+    } catch {}
+    if (Date.now() > deadline) throw new Error(`API at ${API} did not become healthy in time`);
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+  }
+}
+
 function grantAdmin(email: string): boolean {
   const user = process.env.POSTGRES_USER ?? "vibrent";
   const db = process.env.POSTGRES_DB ?? "vibrent";
@@ -83,6 +94,8 @@ function grantAdmin(email: string): boolean {
     return false;
   }
 }
+
+await waitForApi();
 
 const tokens = new Map<string, string>();
 for (const user of SEED_USERS) {
@@ -157,14 +170,15 @@ for (const like of LIKES) {
 }
 
 await account(ADMIN.email, ADMIN.displayName);
-const adminGranted = grantAdmin(ADMIN.email);
+const grantsAdminItself = process.env.SEED_GRANT_ADMIN !== "false";
+const adminGranted = grantsAdminItself && grantAdmin(ADMIN.email);
 
 console.log(
   `\nSeed finished: ${SEED_USERS.length} users, ${created} new events (${eventIds.size} total).`,
 );
 console.log(`Demo password: ${DEMO_PASSWORD}`);
-console.log(
-  adminGranted
-    ? `Admin account: ${ADMIN.email}`
-    : `Admin role not granted automatically. Run from the repository root:\n  docker compose exec db psql -U vibrent -d vibrent -c "UPDATE \\"Users\\" SET \\"Role\\" = 'Admin' WHERE \\"Email\\" = '${ADMIN.email}';"`,
-);
+if (adminGranted) console.log(`Admin account: ${ADMIN.email}`);
+else if (grantsAdminItself)
+  console.log(
+    `Admin role not granted automatically. Run from the repository root:\n  docker compose exec db psql -U vibrent -d vibrent -c "UPDATE \\"Users\\" SET \\"Role\\" = 'Admin' WHERE \\"Email\\" = '${ADMIN.email}';"`,
+  );
