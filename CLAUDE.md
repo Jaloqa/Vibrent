@@ -189,6 +189,12 @@ npm run api:types    # regenerate src/shared/api/schema.ts from the contract
 npm run seed         # demo accounts, events, images and applications through the API (idempotent)
 ```
 
+Without Node.js on the host, seed through Docker Compose instead (`seed-data` calls the API, then `seed` grants the admin role with `psql`):
+
+```
+docker compose run --rm seed
+```
+
 Demo accounts created by the seed use the password `Demo1234!` (`ola@demo.vibrent.pl`, `kuba@demo.vibrent.pl`, ... and `admin@demo.vibrent.pl`, which the seed makes an admin through `docker compose exec`).
 The demo panel (quick sign-in to these accounts) is shown in development and in builds with `VITE_DEMO=true`, which Docker Compose sets by default; set it to `false` outside local demos.
 
