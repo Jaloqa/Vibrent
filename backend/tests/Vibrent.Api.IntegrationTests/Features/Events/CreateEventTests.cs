@@ -32,6 +32,20 @@ public sealed class CreateEventTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Should_CreateEvent_When_StartTimeHasLocalOffset()
+    {
+        using var client = factory.CreateClient();
+        client.Authorize(await client.RegisterAndGetTokenAsync());
+        var startsAt = DateTimeOffset.UtcNow.AddDays(3).ToOffset(TimeSpan.FromHours(1));
+
+        using var response = await client.PostAsJsonAsync("/events", ValidRequest(startsAt: startsAt));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var created = await response.ReadAsAsync<EventResponse>();
+        created.StartsAt.ShouldBe(startsAt, TimeSpan.FromMilliseconds(1));
+    }
+
+    [Fact]
     public async Task Should_ReturnValidationProblem_When_EventStartsInThePast()
     {
         using var client = factory.CreateClient();

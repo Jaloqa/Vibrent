@@ -61,7 +61,7 @@ public sealed class Event
             CategoryId = categoryId,
             Title = title,
             Description = description,
-            StartsAt = startsAt,
+            StartsAt = startsAt.ToUniversalTime(),
             Address = address,
             Latitude = latitude,
             Longitude = longitude,
@@ -98,7 +98,7 @@ public sealed class Event
         CategoryId = categoryId;
         Title = title;
         Description = description;
-        StartsAt = startsAt;
+        StartsAt = startsAt.ToUniversalTime();
         Address = address;
         Latitude = latitude;
         Longitude = longitude;
