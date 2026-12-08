@@ -2,7 +2,7 @@ import { ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ReportKind } from "../data/types";
 import { uid, useStore } from "../store";
-import { Button, cx, Field, Notice, Sheet, TextArea, useToast } from "./ui";
+import { Button, cx, DemoBadge, Field, Notice, Sheet, TextArea, useToast } from "./ui";
 
 const REASONS: Record<ReportKind, string[]> = {
   no_show: [
@@ -84,9 +84,9 @@ export function ReportSheet({
       reason: note ? `${reason} – ${note}` : reason,
       id: uid("rep"),
     });
-    toast("Zgłoszenie przyjęte", {
+    toast("Zgłoszenie zapisane (demo)", {
       tone: "success",
-      sub: "Wymaga weryfikacji. Nie naliczamy automatycznych konsekwencji.",
+      sub: "Zgłoszenia są funkcją demonstracyjną i nie trafiają na serwer.",
     });
     onClose();
     onDone?.();
@@ -120,6 +120,7 @@ export function ReportSheet({
         </Notice>
       ) : (
         <div className="flex flex-col gap-5">
+          <DemoBadge>Zgłoszenia są funkcją demonstracyjną – nie trafiają na serwer</DemoBadge>
           {kind === "no_show" ? (
             <Notice tone="info" title="Zgłoszenie nie oznacza automatycznej kary">
               Każde zgłoszenie trafia do weryfikacji. Bierzemy pod uwagę błędy GPS, awarie telefonu
