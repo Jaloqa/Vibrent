@@ -10,6 +10,8 @@ namespace Vibrent.Api.IntegrationTests;
 
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    public const string SigningKey = "integration-tests-signing-key-with-32-plus-chars";
+
     private const int StoragePort = 9000;
 
     private const string StorageAccessKey = "integration-access";
@@ -44,7 +46,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseSetting("ConnectionStrings:Default", _database.GetConnectionString());
         builder.UseSetting("Database:MigrateOnStartup", "true");
-        builder.UseSetting("Jwt:SigningKey", "integration-tests-signing-key-with-32-plus-chars");
+        builder.UseSetting("Jwt:SigningKey", SigningKey);
         builder.UseSetting("Storage:ServiceUrl", $"http://{_storage.Hostname}:{_storage.GetMappedPublicPort(StoragePort)}");
         builder.UseSetting("Storage:AccessKey", StorageAccessKey);
         builder.UseSetting("Storage:SecretKey", StorageSecretKey);
