@@ -502,6 +502,34 @@ paths:
         '404':
           $ref: '#/components/responses/UserNotFound'
 
+  /admin/events:
+    get:
+      tags: [Admin]
+      operationId: listEventsForAdmin
+      summary: List and search all events for moderation
+      parameters:
+        - name: search
+          in: query
+          description: Part of the title, organizer name or organizer email, case-insensitive
+          schema:
+            type: string
+            maxLength: 100
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Events from the newest
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEventPage'
+        '400':
+          $ref: '#/components/responses/ValidationProblem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /admin/events/{eventId}/cancel:
     parameters:
       - $ref: '#/components/parameters/EventId'
@@ -1267,6 +1295,54 @@ components:
         createdAt:
           type: string
           format: date-time
+
+    AdminEvent:
+      type: object
+      required: [id, title, categoryName, organizerId, organizerName, organizerEmail, startsAt, address, capacity, acceptedCount, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        categoryName:
+          type: string
+        organizerId:
+          type: string
+          format: uuid
+        organizerName:
+          type: string
+        organizerEmail:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+        address:
+          type: string
+        capacity:
+          type: integer
+        acceptedCount:
+          type: integer
+        status:
+          $ref: '#/components/schemas/EventState'
+        createdAt:
+          type: string
+          format: date-time
+
+    AdminEventPage:
+      type: object
+      required: [items, page, pageSize, totalCount]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminEvent'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        totalCount:
+          type: integer
 
     AdminUserPage:
       type: object

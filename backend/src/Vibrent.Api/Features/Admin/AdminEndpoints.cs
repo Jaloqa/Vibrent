@@ -1,4 +1,5 @@
 using Vibrent.Api.Features.Admin.BlockUser;
+using Vibrent.Api.Features.Admin.ListEvents;
 using Vibrent.Api.Features.Admin.ListUsers;
 using Vibrent.Api.Features.Admin.ModerateEvent;
 using Vibrent.Api.Features.Admin.UnblockUser;
@@ -14,6 +15,7 @@ internal static class AdminEndpoints
         group.MapListUsers();
         group.MapBlockUser();
         group.MapUnblockUser();
+        group.MapListEvents();
         group.MapModerateEvent();
 
         return routes;

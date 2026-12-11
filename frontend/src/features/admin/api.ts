@@ -8,6 +8,13 @@ export function useAdminUsers(enabled: boolean, page: number, search: string, pa
   );
 }
 
+export function useAdminEvents(enabled: boolean, page: number, search: string, pageSize = 20) {
+  const term = search.trim() || undefined;
+  return useQuery(enabled ? `events:admin:${page}:${pageSize}:${term ?? ""}` : null, () =>
+    unwrap(api.GET("/admin/events", { params: { query: { page, pageSize, search: term } } })),
+  );
+}
+
 export async function blockUser(userId: string): Promise<void> {
   await unwrap(api.POST("/admin/users/{userId}/block", { params: { path: { userId } } }));
   invalidate("admin:users");
