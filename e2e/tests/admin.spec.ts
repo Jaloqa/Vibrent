@@ -46,6 +46,23 @@ test("Should_CancelEventAsAdmin", async ({ page, request }) => {
   expect(body.status).toBe("Cancelled");
 });
 
+test("Should_CancelEventFromAdminPanel", async ({ page, request }) => {
+  const organizer = await registerViaApi(request, "Organizator");
+  const event = await createEventViaApi(request, organizer.token);
+
+  await signIn(page, admin);
+  await page.goto("/#/app/admin");
+  await page.getByRole("tab", { name: "Wydarzenia" }).click();
+  await page.getByLabel("Szukaj wydarzenia").fill(event.title);
+  const row = page.getByRole("listitem", { name: event.title });
+  await row.getByRole("button", { name: "Odwołaj" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Odwołaj" }).click();
+
+  await expect(row.getByText("Odwołane")).toBeVisible();
+  const body = (await (await getEventViaApi(request, organizer.token, event.id)).json()) as { status: string };
+  expect(body.status).toBe("Cancelled");
+});
+
 test("Should_HideAdminPanel_When_UserIsNotAdmin", async ({ page, request }) => {
   const user = await registerViaApi(request, "Zwykly");
   await signIn(page, user);
