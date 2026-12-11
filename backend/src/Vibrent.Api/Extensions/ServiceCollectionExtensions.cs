@@ -30,6 +30,7 @@ public static class ServiceCollectionExtensions
             config.RegisterServicesFromAssemblyContaining<Program>();
             config.AddOpenBehavior(typeof(LoggingBehavior<,>));
             config.AddOpenBehavior(typeof(ValidationBehavior<,>));
+            config.AddOpenBehavior(typeof(TransactionBehavior<,>));
         });
         services.AddValidatorsFromAssemblyContaining<Program>(includeInternalTypes: true);
 

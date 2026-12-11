@@ -12,4 +12,4 @@ public sealed record CreateEventCommand(
     string Address,
     double Latitude,
     double Longitude,
-    int Capacity) : IRequest<Result<EventResponse>>;
+    int Capacity) : IRequest<Result<EventResponse>>, ICommand;
