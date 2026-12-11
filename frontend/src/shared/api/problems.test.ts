@@ -14,6 +14,10 @@ describe("problemMessage", () => {
     expect(problemMessage(new ApiError({ kind: "network", status: 0 }))).toContain("połączenia");
   });
 
+  it("Should_AskToWait_When_TooManyRequests", () => {
+    expect(problemMessage(problem(429))).toContain("Za dużo prób");
+  });
+
   it("Should_UseTitle_When_CodeUnknown", () => {
     expect(problemMessage(problem(409, "Something.New", { title: "Custom title" }))).toBe(
       "Custom title",

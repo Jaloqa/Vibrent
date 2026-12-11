@@ -36,6 +36,7 @@ const STATUS_MESSAGES: Record<number, string> = {
   404: "Nie znaleziono.",
   409: "Ktoś właśnie zmienił te dane. Odśwież widok i spróbuj ponownie.",
   413: "Plik jest za duży. Maksymalny rozmiar to 5 MB.",
+  429: "Za dużo prób w krótkim czasie. Odczekaj chwilę i spróbuj ponownie.",
 };
 
 const GENERIC_MESSAGE = "Coś poszło nie tak. Spróbuj ponownie.";
