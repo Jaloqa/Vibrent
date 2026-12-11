@@ -13,4 +13,4 @@ public sealed record UpdateEventCommand(
     string Address,
     double Latitude,
     double Longitude,
-    int Capacity) : IRequest<Result<EventResponse>>;
+    int Capacity) : IRequest<Result<EventResponse>>, ICommand;
