@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Vibrent.Api.Common;
 using Vibrent.Domain.Applications;
 using Vibrent.Domain.Common;
 using Vibrent.Domain.Events;
@@ -14,7 +15,7 @@ internal sealed class SwipeEventHandler(AppDbContext dbContext, TimeProvider tim
     public async Task<Result<SwipeResponse>> Handle(SwipeEventCommand command, CancellationToken cancellationToken)
     {
         var @event = await dbContext.Events.SingleOrDefaultAsync(candidate => candidate.Id == command.EventId, cancellationToken);
-        if (@event is null)
+        if (@event is null || await dbContext.AreBlocked(command.UserId, @event.OrganizerId).AnyAsync(cancellationToken))
         {
             return EventErrors.NotFound;
         }

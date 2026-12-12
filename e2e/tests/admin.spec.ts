@@ -16,6 +16,7 @@ test("Should_BlockUser_And_SignTheUserOut", async ({ page, request, browser }, t
 
   await signIn(page, admin);
   await page.goto("/#/app/admin");
+  await page.getByRole("tab", { name: "Użytkownicy" }).click();
   await page.getByLabel("Szukaj użytkownika").fill(victim.email);
   const row = page.getByRole("listitem", { name: victim.email });
   await row.getByRole("button", { name: "Zablokuj" }).click();

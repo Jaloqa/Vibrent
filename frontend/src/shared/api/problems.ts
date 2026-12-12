@@ -21,10 +21,16 @@ const CODE_MESSAGES: Record<string, string> = {
   "Event.NotOrganizer": "Tylko organizator może zarządzać tym wydarzeniem.",
   "Event.OwnEvent": "Nie możesz zgłosić się na własne wydarzenie.",
   "Media.NotFound": "Nie znaleziono pliku.",
+  "Report.AlreadyClosed": "To zgłoszenie zostało już zamknięte.",
+  "Report.AlreadyReported":
+    "Twoje zgłoszenie w tej sprawie jest już w weryfikacji. Można wysłać tylko jedno naraz.",
+  "Report.CannotReportSelf": "Nie możesz zgłosić siebie ani własnego wydarzenia.",
+  "Report.NotFound": "Nie znaleziono zgłoszenia do moderacji.",
   "Media.UnsupportedImage":
     "Nieobsługiwany format zdjęcia. Wybierz plik JPEG, PNG lub WebP do 5 MB.",
   "Swipe.AlreadySwiped": "To wydarzenie zostało już ocenione.",
   "User.CannotBlockAdmin": "Nie można zablokować administratora.",
+  "User.CannotBlockSelf": "Nie możesz zablokować samego siebie.",
   "User.NotFound": "Nie znaleziono użytkownika.",
 };
 

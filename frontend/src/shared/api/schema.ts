@@ -338,6 +338,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/me/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List users the signed-in user has blocked */
+        get: operations["listMyBlocks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/me/blocks/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Block a user
+         * @description Idempotent. Blocked users no longer see each other's profiles and the organizer's events disappear from the other user's feed. Pending and accepted applications between the two users are withdrawn, freeing seats.
+         */
+        put: operations["addUserBlock"];
+        post?: never;
+        /**
+         * Unblock a user
+         * @description Idempotent. Withdrawn applications stay withdrawn.
+         */
+        delete: operations["removeUserBlock"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report a user or an event to the moderators */
+        post: operations["createReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List reports for moderation */
+        get: operations["listReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/reports/{reportId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a report as resolved or dismissed
+         * @description Blocking the account or cancelling the event are separate admin actions.
+         */
+        post: operations["closeReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/events/{eventId}/cancel": {
         parameters: {
             query?: never;
@@ -740,6 +839,73 @@ export interface components {
         };
         AdminUserPage: {
             items: components["schemas"]["AdminUser"][];
+            page: number;
+            pageSize: number;
+            totalCount: number;
+        };
+        BlockedUser: {
+            /** Format: uuid */
+            userId: string;
+            displayName: string;
+            avatarUrl?: string | null;
+            /** Format: date-time */
+            blockedAt: string;
+        };
+        BlockedUserPage: {
+            items: components["schemas"]["BlockedUser"][];
+            page: number;
+            pageSize: number;
+            totalCount: number;
+        };
+        /** @enum {string} */
+        ReportReason: "Spam" | "Harassment" | "InappropriateContent" | "FakeProfile" | "NoShow" | "Scam" | "Other";
+        /** @enum {string} */
+        ReportStatus: "Open" | "Resolved" | "Dismissed";
+        /** @description Exactly one of `targetUserId` and `targetEventId`. */
+        CreateReportRequest: {
+            /** Format: uuid */
+            targetUserId?: string | null;
+            /** Format: uuid */
+            targetEventId?: string | null;
+            reason: components["schemas"]["ReportReason"];
+            details?: string | null;
+        };
+        CreatedReport: {
+            /** Format: uuid */
+            id: string;
+        };
+        CloseReportRequest: {
+            /** @enum {string} */
+            status: "Resolved" | "Dismissed";
+            resolution?: string | null;
+        };
+        AdminReport: {
+            /** Format: uuid */
+            id: string;
+            reason: components["schemas"]["ReportReason"];
+            details?: string | null;
+            status: components["schemas"]["ReportStatus"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            reporterId: string;
+            reporterName: string;
+            /** Format: uuid */
+            targetUserId?: string | null;
+            targetUserName?: string | null;
+            targetUserBlocked?: boolean | null;
+            /** Format: uuid */
+            targetEventId?: string | null;
+            targetEventTitle?: string | null;
+            targetEventStatus?: components["schemas"]["EventState"] | null;
+            /** @description Open reports from all users about the same target */
+            openReportsAboutTarget: number;
+            /** Format: date-time */
+            closedAt?: string | null;
+            resolution?: string | null;
+        };
+        AdminReportPage: {
+            items: components["schemas"]["AdminReport"][];
             page: number;
             pageSize: number;
             totalCount: number;
@@ -1437,6 +1603,207 @@ export interface operations {
             400: components["responses"]["ValidationProblem"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    listMyBlocks: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Blocked users from the most recent */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockedUserPage"];
+                };
+            };
+            400: components["responses"]["ValidationProblem"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    addUserBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description User blocked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `User.CannotBlockSelf` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["UserNotFound"];
+        };
+    };
+    removeUserBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description User unblocked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    createReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReportRequest"];
+            };
+        };
+        responses: {
+            /** @description Report created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedReport"];
+                };
+            };
+            /** @description Invalid data or `Report.CannotReportSelf` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description `User.NotFound` or `Event.NotFound` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `Report.AlreadyReported`: the same reporter has an open report about this target */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listReports: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["ReportStatus"];
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Open reports first, then the newest */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReportPage"];
+                };
+            };
+            400: components["responses"]["ValidationProblem"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    closeReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseReportRequest"];
+            };
+        };
+        responses: {
+            /** @description Report closed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationProblem"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description `Report.NotFound` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `Report.AlreadyClosed` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     moderateCancelEvent: {
