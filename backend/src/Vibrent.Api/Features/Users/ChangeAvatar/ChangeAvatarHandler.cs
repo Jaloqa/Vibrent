@@ -33,13 +33,6 @@ internal sealed class ChangeAvatarHandler(AppDbContext dbContext, IFileStorage s
         await dbContext.SaveChangesAsync(cancellationToken);
         await storage.DeleteStoredAsync(previousAvatarUrl, cancellationToken);
 
-        return new ProfileResponse(
-            user.Id,
-            user.Email,
-            user.DisplayName,
-            user.Bio,
-            user.AvatarUrl,
-            user.City,
-            user.Role.ToString());
+        return ProfileResponse.From(user);
     }
 }

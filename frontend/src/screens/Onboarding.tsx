@@ -127,6 +127,10 @@ export function Onboarding() {
           displayName: registered.displayName,
           bio: f.bio.trim(),
           city: f.location?.city ?? null,
+          birthDate: f.birth,
+          showAge: f.showAge,
+          styles: f.styles,
+          interests: f.interests,
         });
         profile = (await saveAvatar(f.photo, "")) ?? profile;
       } catch (err) {
@@ -148,13 +152,7 @@ export function Onboarding() {
       });
       dispatch({
         type: "update_profile",
-        patch: {
-          birthYear: new Date(f.birth).getFullYear(),
-          showAge: f.showAge,
-          styles: f.styles,
-          interests: f.interests,
-          location: f.location!,
-        },
+        patch: { location: f.location! },
       });
       return true;
     } catch (err) {

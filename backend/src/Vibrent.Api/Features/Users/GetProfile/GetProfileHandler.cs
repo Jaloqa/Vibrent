@@ -10,19 +10,10 @@ internal sealed class GetProfileHandler(AppDbContext dbContext) : IRequestHandle
 {
     public async Task<Result<ProfileResponse>> Handle(GetProfileQuery query, CancellationToken cancellationToken)
     {
-        var profile = await dbContext.Users
+        var user = await dbContext.Users
             .AsNoTracking()
-            .Where(user => user.Id == query.UserId)
-            .Select(user => new ProfileResponse(
-                user.Id,
-                user.Email,
-                user.DisplayName,
-                user.Bio,
-                user.AvatarUrl,
-                user.City,
-                user.Role.ToString()))
-            .SingleOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(candidate => candidate.Id == query.UserId, cancellationToken);
 
-        return profile is null ? UserErrors.NotFound : profile;
+        return user is null ? UserErrors.NotFound : ProfileResponse.From(user);
     }
 }

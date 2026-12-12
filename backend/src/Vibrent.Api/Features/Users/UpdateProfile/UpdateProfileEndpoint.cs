@@ -13,7 +13,17 @@ internal static class UpdateProfileEndpoint
             ISender sender,
             CancellationToken cancellationToken) =>
         {
-            var command = new UpdateProfileCommand(principal.GetUserId(), request.DisplayName, request.Bio, request.City);
+            var command = new UpdateProfileCommand(
+                principal.GetUserId(),
+                request.DisplayName,
+                request.Bio,
+                request.City,
+                request.BirthDate,
+                request.ShowAge,
+                request.Styles,
+                request.Interests,
+                request.Hobbies,
+                request.FavoriteCategoryIds);
             var result = await sender.Send(command, cancellationToken);
 
             return result.IsSuccess
@@ -26,5 +36,14 @@ internal static class UpdateProfileEndpoint
         .ProducesValidationProblem()
         .ProducesProblem(StatusCodes.Status401Unauthorized);
 
-    public sealed record UpdateProfileRequest(string DisplayName, string? Bio, string? City);
+    public sealed record UpdateProfileRequest(
+        string DisplayName,
+        string? Bio,
+        string? City,
+        DateOnly? BirthDate = null,
+        bool? ShowAge = null,
+        IReadOnlyCollection<string>? Styles = null,
+        IReadOnlyCollection<string>? Interests = null,
+        IReadOnlyCollection<string>? Hobbies = null,
+        IReadOnlyCollection<Guid>? FavoriteCategoryIds = null);
 }

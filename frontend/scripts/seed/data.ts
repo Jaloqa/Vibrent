@@ -37,6 +37,12 @@ export interface SeedUser {
   bio: string;
   photo: string;
   avatarFile: string;
+  birthDate: string;
+  showAge: boolean;
+  styles: string[];
+  interests: string[];
+  hobbies: string[];
+  favoriteCategoryIds: string[];
 }
 
 export const SEED_USERS: SeedUser[] = DEMO_USERS.map((u) => {
@@ -48,6 +54,14 @@ export const SEED_USERS: SeedUser[] = DEMO_USERS.map((u) => {
     bio: u.bio,
     photo: u.photo,
     avatarFile: `user-${key}.jpg`,
+    birthDate: `${u.birthYear}-0${(u.name.length % 9) + 1}-1${u.name.length % 9}`,
+    showAge: u.showAge,
+    styles: u.styles,
+    interests: u.interests,
+    hobbies: u.hobbies,
+    favoriteCategoryIds: [
+      ...new Set(u.favActivities.map((a) => CATEGORY_OF_ACTIVITY[a] ?? CATEGORY.outings)),
+    ],
   };
 });
 

@@ -73,6 +73,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get another user's public profile
+         * @description Email and birth date are never exposed; `age` is null when the user hides it. Blocked accounts are not found.
+         */
+        get: operations["getUserProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/categories": {
         parameters: {
             query?: never;
@@ -461,6 +481,35 @@ export interface components {
             displayName: string;
             bio?: string | null;
             city?: string | null;
+            /**
+             * Format: date
+             * @description The user must be at least 18. Omitted or null keeps the current value.
+             */
+            birthDate?: string | null;
+            /** @description Whether other users see the age. Omitted or null keeps the current value. */
+            showAge?: boolean | null;
+            styles?: components["schemas"]["ProfileTagsUpdate"];
+            interests?: components["schemas"]["ProfileTagsUpdate"];
+            hobbies?: components["schemas"]["ProfileTagsUpdate"];
+            /** @description Existing category ids. Omitted or null keeps the current value, an empty array clears it. */
+            favoriteCategoryIds?: string[] | null;
+        };
+        /** @description Trimmed and deduplicated case-insensitively. Omitted or null keeps the current value, an empty array clears it. */
+        ProfileTagsUpdate: string[] | null;
+        UserProfile: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+            bio?: string | null;
+            avatarUrl?: string | null;
+            city?: string | null;
+            age?: number | null;
+            styles: string[];
+            interests: string[];
+            hobbies: string[];
+            favoriteCategoryIds: string[];
+            /** Format: date-time */
+            memberSince: string;
         };
         AuthResponse: {
             /** @description JWT to send as `Authorization: Bearer <token>` */
@@ -478,6 +527,13 @@ export interface components {
             city?: string | null;
             /** @enum {string} */
             role: "User" | "Admin";
+            /** Format: date */
+            birthDate?: string | null;
+            showAge: boolean;
+            styles: string[];
+            interests: string[];
+            hobbies: string[];
+            favoriteCategoryIds: string[];
         };
         Category: {
             /** Format: uuid */
@@ -953,6 +1009,30 @@ export interface operations {
             };
             400: components["responses"]["ValidationProblem"];
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    getUserProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Public profile */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserProfile"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["UserNotFound"];
         };
     };
     listCategories: {

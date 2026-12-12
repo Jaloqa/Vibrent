@@ -14,17 +14,35 @@ import {
   Upload,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { ACTIVITIES, INTERESTS, STYLE_GROUPS, STYLES, activityById } from "../data/catalog";
-import { saveAvatar, updateProfile } from "../features/profile/api";
+import { INTERESTS, STYLE_GROUPS, STYLES } from "../data/catalog";
+import {
+  getUserProfile,
+  saveAvatar,
+  updateProfile,
+} from "../features/profile/api";
+import {
+  MAX_FAVORITE_CATEGORIES,
+  MAX_HOBBIES,
+  MAX_INTERESTS,
+  MAX_STYLES,
+  MIN_AGE,
+  ageFrom,
+  commonInterests,
+  ownProfileView,
+  parseHobbies,
+  userProfileView,
+  type ProfileView,
+} from "../features/profile/view";
+import { useCategories } from "../features/categories/useCategories";
+import { categoryStyle } from "../features/categories/categories";
+import { useQuery } from "../shared/api/useQuery";
 import { ChangePasswordForm } from "../features/profile/ChangePasswordForm";
 import { IMAGE_TOO_LARGE, isImageTooLarge } from "../shared/api/images";
 import { mediaUrl } from "../shared/api/media";
 import { fieldMessage, problemMessage } from "../shared/api/problems";
-import type { ActivityId, User } from "../data/types";
 import { ReportSheet } from "../components/ReportSheet";
 import { Page, TopBar } from "../components/Shell";
 import {
-  ActivityIcon,
   Avatar,
   Button,
   Chip,
@@ -40,23 +58,24 @@ import {
   useToast,
 } from "../components/ui";
 import { goBack, navigate, Redirect } from "../lib/router";
-import { age } from "../lib/time";
-import { commonInterests, findUser, useMe, useStore } from "../store";
+import { useMe, useStore } from "../store";
 import { LocationSheet, fmtUpdated } from "../components/Location";
 import { useAuth } from "../features/auth/AuthProvider";
 
 function ProfileBody({
   user,
-  viewer,
+  viewerInterests,
   own,
-  city,
+  showAge = true,
 }: {
-  user: User;
-  viewer?: User;
+  user: ProfileView;
+  viewerInterests?: string[];
   own?: boolean;
-  city?: string;
+  showAge?: boolean;
 }) {
-  const common = own ? [] : commonInterests(viewer, user);
+  const { categories } = useCategories();
+  const common = own || !viewerInterests ? [] : commonInterests(viewerInterests, user.interests);
+  const favorites = categories.filter((c) => user.favoriteCategoryIds.includes(c.id));
   return (
     <>
       <div className="flex flex-col items-center text-center lg:flex-row lg:items-end lg:gap-6 lg:text-left">
@@ -69,20 +88,24 @@ function ProfileBody({
         <div className="mt-4 lg:mb-2">
           <h1 className="text-4xl font-extrabold">
             {user.name}
-            {user.showAge && (
-              <span className="font-bold text-ink-600">, {age(user.birthYear)}</span>
-            )}
+            {user.age !== null && <span className="font-bold text-ink-600">, {user.age}</span>}
           </h1>
-          <p className="mt-1 flex items-center justify-center gap-1 text-[0.9375rem] font-semibold text-ink-700 lg:justify-start">
-            <MapPin className="size-4" aria-hidden /> {city ?? user.location.city}
-          </p>
+          {own && user.age !== null && !showAge && (
+            <p className="mt-1 text-[0.8125rem] font-semibold text-ink-600">
+              Wiek widzisz tylko Ty
+            </p>
+          )}
+          {user.city && (
+            <p className="mt-1 flex items-center justify-center gap-1 text-[0.9375rem] font-semibold text-ink-700 lg:justify-start">
+              <MapPin className="size-4" aria-hidden /> {user.city}
+            </p>
+          )}
         </div>
       </div>
-      {!own && common.length > 0 && (
+      {common.length > 0 && (
         <div className="mt-6 rounded-3xl bg-brand-50 p-4 ring-1 ring-brand-200">
           <p className="flex items-center gap-1.5 text-sm font-extrabold text-brand-800">
-            <Sparkles className="size-4" aria-hidden /> Macie {common.length} wspólne
-            zainteresowania
+            <Sparkles className="size-4" aria-hidden /> Wspólne zainteresowania: {common.length}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {common.map((i) => (
@@ -95,59 +118,63 @@ function ProfileBody({
       )}
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <Section title="O mnie" className="lg:col-span-2">
-          <p className="text-[1rem] leading-relaxed text-ink-900">{user.bio}</p>
+          {user.bio ? (
+            <p className="text-[1rem] leading-relaxed text-ink-900">{user.bio}</p>
+          ) : (
+            <p className="text-sm text-ink-600">Brak opisu</p>
+          )}
         </Section>
         <Section title="Mój styl bycia">
-          <div className="flex flex-wrap gap-1.5">
-            {user.styles.map((s) => (
-              <Chip key={s} size="sm">
-                {s}
-              </Chip>
-            ))}
-          </div>
+          <TagList tags={user.styles} />
         </Section>
         <Section title="Zainteresowania">
-          <div className="flex flex-wrap gap-1.5">
-            {user.interests.map((i) => (
-              <Chip key={i} size="sm" tone={common.includes(i) ? "common" : "default"}>
-                {i}
-              </Chip>
-            ))}
-          </div>
+          <TagList tags={user.interests} highlighted={common} />
         </Section>
         <Section title="Hobby">
-          {user.hobbies.length ? (
-            <ul className="flex flex-wrap gap-1.5">
-              {user.hobbies.map((h) => (
-                <li key={h}>
-                  <Chip size="sm">{h}</Chip>
-                </li>
-              ))}
-            </ul>
+          <TagList tags={user.hobbies} />
+        </Section>
+        <Section title="Ulubione kategorie">
+          {favorites.length ? (
+            <div className="flex flex-wrap gap-2">
+              {favorites.map((c) => {
+                const Icon = categoryStyle(c.id, c.name).icon;
+                return (
+                  <span
+                    key={c.id}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-paper px-3 py-1.5 text-[0.8125rem] font-bold ring-1 ring-ink-200"
+                  >
+                    <Icon className="size-4" aria-hidden /> {c.name}
+                  </span>
+                );
+              })}
+            </div>
           ) : (
             <p className="text-sm text-ink-600">Brak</p>
           )}
-        </Section>
-        <Section title="Ulubione aktywności">
-          <div className="flex flex-wrap gap-2">
-            {user.favActivities.map((a) => (
-              <span
-                key={a}
-                className="inline-flex items-center gap-1.5 rounded-full bg-paper px-3 py-1.5 text-[0.8125rem] font-bold ring-1 ring-ink-200"
-              >
-                <ActivityIcon id={a} className="size-4" /> {activityById(a).label}
-              </span>
-            ))}
-          </div>
         </Section>
       </div>
       <p className="mt-5 flex items-start gap-2 text-[0.8125rem] text-ink-600">
         <EyeOff className="mt-0.5 size-4 shrink-0" aria-hidden />{" "}
         {own
-          ? "Inni widzą tylko informacje publiczne. Nigdy nie pokazujemy adresu ani bieżącej lokalizacji."
+          ? "Inni widzą tylko informacje publiczne. Nigdy nie pokazujemy adresu e-mail, daty urodzenia ani bieżącej lokalizacji."
           : "Widzisz tylko informacje udostępnione publicznie. Adres i lokalizacja tej osoby są prywatne."}
       </p>
     </>
+  );
+}
+
+function TagList({ tags, highlighted = [] }: { tags: string[]; highlighted?: string[] }) {
+  if (!tags.length) return <p className="text-sm text-ink-600">Brak</p>;
+  return (
+    <ul className="flex flex-wrap gap-1.5">
+      {tags.map((t) => (
+        <li key={t}>
+          <Chip size="sm" tone={highlighted.includes(t) ? "common" : "default"}>
+            {t}
+          </Chip>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -186,7 +213,7 @@ export function OwnProfile() {
           Edytuj profil
         </Button>
       </div>
-      <ProfileBody user={me} own city={profile?.city ?? undefined} />
+      {profile && <ProfileBody user={ownProfileView(profile)} own showAge={profile.showAge} />}
       <section className="mt-8">
         <SectionLabel>Ustawienia</SectionLabel>
         <div className="mt-2 divide-y divide-ink-100 overflow-hidden rounded-3xl bg-white ring-1 ring-ink-200">
@@ -208,7 +235,7 @@ export function OwnProfile() {
             <span className="flex-1">
               <span className="block font-bold">Prywatność</span>
               <span className="block text-[0.8125rem] text-ink-600">
-                E-mail ({me.email ?? "ukryty"}) i dane kontaktowe nigdy nie są pokazywane innym.
+                E-mail ({profile?.email}) i dane kontaktowe nigdy nie są pokazywane innym.
               </span>
             </span>
           </div>
@@ -257,16 +284,22 @@ export function OwnProfile() {
 
 export function UserProfile({ id }: { id: string }) {
   const { state, dispatch } = useStore();
-  const me = useMe()!;
+  const { profile } = useAuth();
   const toast = useToast();
-  const u = findUser(state, id);
+  const { data, loading, error } = useQuery(`user:${id}`, () => getUserProfile(id));
   const [report, setReport] = useState(false);
   const [block, setBlock] = useState(false);
-  if (!u) return <EmptyState icon={<Ban className="size-9" />} title="Profil niedostępny" />;
-  if (u.id === me.id) {
-    return <Redirect to={"/app/profile"} />;
+  if (profile?.id === id) return <Redirect to={"/app/profile"} />;
+  if (!data) {
+    if (loading) return <ProfileLoading />;
+    return (
+      <EmptyState icon={<Ban className="size-9" />} title="Profil niedostępny">
+        {error ? problemMessage(error) : null}
+      </EmptyState>
+    );
   }
-  const blocked = (state.blocked[me.id] ?? []).includes(u.id);
+  const u = userProfileView(data);
+  const blocked = profile ? (state.blocked[profile.id] ?? []).includes(u.id) : false;
   return (
     <>
       <TopBar title={u.name} sub="Profil publiczny" />
@@ -274,7 +307,7 @@ export function UserProfile({ id }: { id: string }) {
         <DemoBadge className="mb-4">
           Profil demonstracyjny – zgłoszenia i blokady działają tylko w tej przeglądarce
         </DemoBadge>
-        <ProfileBody user={u} viewer={me} />
+        <ProfileBody user={u} viewerInterests={profile?.interests ?? []} />
         <div className="mt-6 flex flex-wrap gap-2">
           <Button
             size="sm"
@@ -395,30 +428,45 @@ export const toggle = <T,>(list: T[], v: T, max = 99) =>
   list.includes(v) ? list.filter((x) => x !== v) : list.length >= max ? list : [...list, v];
 
 export function ProfileEdit() {
-  const me = useMe()!;
   const { profile, setProfile } = useAuth();
-  const { dispatch } = useStore();
+  const { categories } = useCategories();
   const toast = useToast();
   const currentPhoto = mediaUrl(profile?.avatarUrl) ?? "";
-  const [f, setF] = useState({
-    ...me,
-    name: profile?.displayName ?? me.name,
-    bio: profile?.bio ?? me.bio,
+  const [f, setF] = useState(() => ({
+    name: profile?.displayName ?? "",
+    bio: profile?.bio ?? "",
     city: profile?.city ?? "",
     photo: currentPhoto,
-    hobbiesText: me.hobbies.join(", "),
-  });
+    birthDate: profile?.birthDate ?? "",
+    showAge: profile?.showAge ?? true,
+    styles: profile?.styles ?? [],
+    interests: profile?.interests ?? [],
+    favoriteCategoryIds: profile?.favoriteCategoryIds ?? [],
+    hobbiesText: (profile?.hobbies ?? []).join(", "),
+  }));
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState<unknown>();
+  const years = f.birthDate ? ageFrom(f.birthDate) : null;
   const clientErrors = {
     name: f.name.trim().length < 2 ? "Podaj imię lub pseudonim (min. 2 znaki)" : "",
+    birthDate:
+      years === null
+        ? ""
+        : Number.isNaN(years)
+          ? "Nieprawidłowa data"
+          : years < MIN_AGE
+            ? `Vibrent jest dostępny od ${MIN_AGE}. roku życia`
+            : years > 120
+              ? "Sprawdź datę urodzenia"
+              : "",
   };
   const errors = {
-    ...clientErrors,
     name: fieldMessage(saveError, "displayName") ?? clientErrors.name,
+    birthDate: fieldMessage(saveError, "birthDate") ?? clientErrors.birthDate,
     bio: fieldMessage(saveError, "bio") ?? "",
     city: fieldMessage(saveError, "city") ?? "",
+    hobbies: fieldMessage(saveError, "hobbies") ?? "",
   };
   const invalid = Object.values(clientErrors).some(Boolean);
   const save = async () => {
@@ -431,22 +479,14 @@ export function ProfileEdit() {
         displayName: f.name.trim(),
         bio: f.bio.trim() || null,
         city: f.city.trim() || null,
+        birthDate: f.birthDate || null,
+        showAge: f.showAge,
+        styles: f.styles,
+        interests: f.interests,
+        hobbies: parseHobbies(f.hobbiesText),
+        favoriteCategoryIds: f.favoriteCategoryIds,
       });
       const withAvatar = await saveAvatar(f.photo, currentPhoto);
-      dispatch({
-        type: "update_profile",
-        patch: {
-          showAge: f.showAge,
-          styles: f.styles,
-          interests: f.interests,
-          favActivities: f.favActivities,
-          hobbies: f.hobbiesText
-            .split(",")
-            .map((h) => h.trim())
-            .filter(Boolean)
-            .slice(0, 6),
-        },
-      });
       setProfile(withAvatar ?? updated);
       toast("Profil zapisany", { tone: "success" });
       goBack("/app/profile");
@@ -479,11 +519,26 @@ export function ProfileEdit() {
             invalid={tried && !!errors.city}
           />
         </Field>
+        <Field
+          id="pe-birth"
+          label="Data urodzenia"
+          hint="Nigdy nie pokazujemy jej innym"
+          error={tried ? errors.birthDate : ""}
+        >
+          <TextInput
+            id="pe-birth"
+            type="date"
+            value={f.birthDate}
+            onChange={(e) => setF({ ...f, birthDate: e.target.value })}
+            invalid={tried && !!errors.birthDate}
+          />
+        </Field>
         <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl bg-white px-4 ring-1 ring-ink-200">
           <span>
             <span className="block text-sm font-bold">Pokazuj mój wiek</span>
             <span className="block text-xs text-ink-600">
-              Wiek: {age(f.birthYear)} – data urodzenia zawsze pozostaje prywatna
+              {years !== null && !Number.isNaN(years) ? `Wiek: ${years} – ` : ""}data urodzenia
+              zawsze pozostaje prywatna
             </span>
           </span>
           <input
@@ -509,22 +564,27 @@ export function ProfileEdit() {
         </Field>
         <ChipGroup
           label="Mój styl bycia"
-          sub="Do 5 cech"
+          sub={`Do ${MAX_STYLES} cech`}
           options={STYLES}
           groups={STYLE_GROUPS}
           value={f.styles}
           onChange={(styles) => setF({ ...f, styles })}
-          max={5}
+          max={MAX_STYLES}
         />
         <ChipGroup
           label="Zainteresowania"
-          sub="Maks. 8"
+          sub={`Maks. ${MAX_INTERESTS}`}
           options={INTERESTS}
           value={f.interests}
           onChange={(interests) => setF({ ...f, interests })}
-          max={8}
+          max={MAX_INTERESTS}
         />
-        <Field id="pe-hob" label="Hobby" hint="Oddziel przecinkami, np. Wspinaczka, Ceramika">
+        <Field
+          id="pe-hob"
+          label="Hobby"
+          hint={`Oddziel przecinkami, np. Wspinaczka, Ceramika (do ${MAX_HOBBIES})`}
+          error={tried ? errors.hobbies : ""}
+        >
           <TextInput
             id="pe-hob"
             value={f.hobbiesText}
@@ -532,21 +592,31 @@ export function ProfileEdit() {
           />
         </Field>
         <fieldset>
-          <legend className="text-sm font-bold">Ulubione aktywności</legend>
-          <p className="text-[0.8125rem] text-ink-600">Do 5</p>
+          <legend className="text-sm font-bold">Ulubione kategorie</legend>
+          <p className="text-[0.8125rem] text-ink-600">Do {MAX_FAVORITE_CATEGORIES}</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            {ACTIVITIES.map((a) => (
-              <Chip
-                key={a.id}
-                selected={f.favActivities.includes(a.id)}
-                onClick={() =>
-                  setF({ ...f, favActivities: toggle<ActivityId>(f.favActivities, a.id, 5) })
-                }
-                icon={<ActivityIcon id={a.id} className="size-4" />}
-              >
-                {a.label}
-              </Chip>
-            ))}
+            {categories.map((c) => {
+              const Icon = categoryStyle(c.id, c.name).icon;
+              return (
+                <Chip
+                  key={c.id}
+                  selected={f.favoriteCategoryIds.includes(c.id)}
+                  onClick={() =>
+                    setF({
+                      ...f,
+                      favoriteCategoryIds: toggle(
+                        f.favoriteCategoryIds,
+                        c.id,
+                        MAX_FAVORITE_CATEGORIES,
+                      ),
+                    })
+                  }
+                  icon={<Icon className="size-4" aria-hidden />}
+                >
+                  {c.name}
+                </Chip>
+              );
+            })}
           </div>
         </fieldset>
         {tried && invalid && (
@@ -568,6 +638,14 @@ export function ProfileEdit() {
           </Button>
         </div>
       </div>
+    </div>
+  );
+}
+
+function ProfileLoading() {
+  return (
+    <div className="flex min-h-[50dvh] items-center justify-center" role="status">
+      <span className="text-sm font-bold text-ink-600">Ładowanie profilu…</span>
     </div>
   );
 }

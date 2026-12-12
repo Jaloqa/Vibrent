@@ -34,3 +34,7 @@ export async function saveAvatar(
   }
   return undefined;
 }
+
+export function getUserProfile(userId: string): Promise<Schemas["UserProfile"]> {
+  return unwrap(api.GET("/users/{userId}", { params: { path: { userId } } }));
+}

@@ -38,4 +38,40 @@ public sealed class UserTests
         result.Error.ShouldBe(UserErrors.CannotBlockAdmin);
         admin.IsBlocked.ShouldBeFalse();
     }
+
+    [Fact]
+    public void Should_KeepCurrentDetails_When_UpdateLeavesThemOut()
+    {
+        var user = User.Register("jan@example.com", "Jan", Now);
+        user.UpdateDetails(new ProfileDetails(new DateOnly(1999, 1, 1), false, ["Calm"], ["Music"], ["Chess"], [Guid.CreateVersion7()]));
+
+        user.UpdateDetails(new ProfileDetails(null, null, null, ["Sport"], null, null));
+
+        user.BirthDate.ShouldBe(new DateOnly(1999, 1, 1));
+        user.ShowAge.ShouldBeFalse();
+        user.Styles.ShouldBe(["Calm"]);
+        user.Interests.ShouldBe(["Sport"]);
+        user.Hobbies.ShouldBe(["Chess"]);
+        user.FavoriteCategoryIds.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public void Should_TrimAndDeduplicateTags_When_UpdatingDetails()
+    {
+        var user = User.Register("jan@example.com", "Jan", Now);
+
+        user.UpdateDetails(new ProfileDetails(null, null, null, [" Music ", "music", "Kino", " "], null, null));
+
+        user.Interests.ShouldBe(["Music", "Kino"]);
+    }
+
+    [Theory]
+    [InlineData("2000-06-15", "2026-06-14", 25)]
+    [InlineData("2000-06-15", "2026-06-15", 26)]
+    [InlineData("2000-02-29", "2026-02-28", 25)]
+    public void Should_CountFullYears_When_ComputingAge(string birthDate, string today, int expected)
+    {
+        User.AgeBetween(DateOnly.Parse(birthDate, System.Globalization.CultureInfo.InvariantCulture), DateOnly.Parse(today, System.Globalization.CultureInfo.InvariantCulture))
+            .ShouldBe(expected);
+    }
 }
