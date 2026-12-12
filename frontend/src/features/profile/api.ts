@@ -1,8 +1,6 @@
 import { api, unwrap, type Schemas } from "../../shared/api/client";
 import { imageChange, imageForm, multipart, sourceToBlob } from "../../shared/api/images";
 
-export const AVATAR_PRESET_FILES = [1, 2, 3, 4, 5, 6].map((n) => `/avatars/preset-${n}.jpg`);
-
 export function updateProfile(body: Schemas["UpdateProfileRequest"]): Promise<Schemas["Profile"]> {
   return unwrap(api.PUT("/users/me", { body }));
 }

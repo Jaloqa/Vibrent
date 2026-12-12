@@ -1,5 +1,8 @@
+import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { PASSWORD, registerViaApi, signIn, uniqueEmail } from "./helpers";
+
+const avatar = path.join(import.meta.dirname, "..", "fixtures", "avatar.jpg");
 
 async function fillOnboarding(page: import("@playwright/test").Page, email: string) {
   await page.goto("/#/start");
@@ -9,7 +12,7 @@ async function fillOnboarding(page: import("@playwright/test").Page, email: stri
 
   await page.getByLabel("Imię lub pseudonim").fill("Ewa");
   await page.getByLabel("Data urodzenia").fill("1998-05-12");
-  await page.getByRole("button", { name: "Wybierz przykładowe zdjęcie" }).first().click();
+  await page.getByLabel("Wgraj własne zdjęcie").setInputFiles(avatar);
   await page.getByRole("button", { name: "Dalej" }).click();
 
   await page.getByRole("button", { name: "Spokojny" }).click();

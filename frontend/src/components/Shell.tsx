@@ -152,9 +152,6 @@ export function AppShell({
               {DEMO_ENABLED && <FlaskConical className="size-4 text-ink-600" aria-hidden />}
             </button>
           )}
-          <p className="px-1 text-xs leading-relaxed text-ink-600">
-            Prototyp MVP. Lokalizacje, czasy dotarcia i powiadomienia są symulowane.
-          </p>
         </div>
       </aside>
 

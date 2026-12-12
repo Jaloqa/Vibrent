@@ -458,15 +458,8 @@ export function Landing() {
           ))}
         </div>
         <div className="border-t border-ink-100">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-5 py-5 text-xs text-ink-600 lg:px-10">
-            <span>© 2025 Vibrent.pl · Prototyp MVP – dane demonstracyjne</span>
-            <button
-              type="button"
-              onClick={() => navigate("/ds")}
-              className="min-h-11 font-bold underline underline-offset-4"
-            >
-              Design system
-            </button>
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-5 py-5 text-xs text-ink-600 lg:px-10">
+            <span>© 2025 Vibrent.pl</span>
           </div>
         </div>
       </footer>

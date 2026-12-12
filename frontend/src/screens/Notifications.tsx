@@ -1,6 +1,6 @@
 import { Bell, CheckCheck, CircleCheck, UserPlus, XCircle } from "lucide-react";
 import { Page } from "../components/Shell";
-import { Button, cx, DemoBadge, EmptyState, SectionLabel, Skeleton } from "../components/ui";
+import { Button, cx, EmptyState, SectionLabel, Skeleton } from "../components/ui";
 import type { DerivedNotification } from "../features/applications/notifications";
 import { useNotifications } from "../features/applications/useNotifications";
 import { navigate } from "../lib/router";
@@ -80,9 +80,6 @@ export function Notifications() {
           </Button>
         )}
       </div>
-      <DemoBadge className="mt-2">
-        Wersja demonstracyjna – powiadomienia w aplikacji, bez push i e-mail
-      </DemoBadge>
       {loading && items.length === 0 && <Skeleton className="mt-6 h-24" />}
       {!loading && items.length === 0 && (
         <EmptyState icon={<Bell className="size-9" />} title="Brak powiadomień">

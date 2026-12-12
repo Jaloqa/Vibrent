@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ACTIVITIES, INTERESTS, STYLE_GROUPS, STYLES, activityById } from "../data/catalog";
-import { AVATAR_PRESET_FILES, saveAvatar, updateProfile } from "../features/profile/api";
+import { saveAvatar, updateProfile } from "../features/profile/api";
 import { ChangePasswordForm } from "../features/profile/ChangePasswordForm";
 import { IMAGE_TOO_LARGE, isImageTooLarge } from "../shared/api/images";
 import { mediaUrl } from "../shared/api/media";
@@ -367,27 +367,7 @@ export function PhotoPicker({
             }}
           />
         </label>
-        {AVATAR_PRESET_FILES.map((p) => (
-          <button
-            key={p}
-            type="button"
-            aria-pressed={value === p}
-            aria-label="Wybierz przykładowe zdjęcie"
-            onClick={() => onChange(p)}
-            className={cx(
-              "relative rounded-full",
-              value === p && "ring-[3px] ring-brand-600 ring-offset-2",
-            )}
-          >
-            <img src={p} alt="" className="size-16 rounded-full object-cover" />
-            {value === p && (
-              <span className="absolute -right-1 -top-1 flex size-6 items-center justify-center rounded-full bg-brand-600 text-white">
-                <Check className="size-3.5" strokeWidth={3} />
-              </span>
-            )}
-          </button>
-        ))}
-        {value && !AVATAR_PRESET_FILES.includes(value) && (
+        {value && (
           <span className="relative rounded-full ring-[3px] ring-brand-600 ring-offset-2">
             <Avatar src={value} alt="Wybrane zdjęcie" size={64} />
           </span>
