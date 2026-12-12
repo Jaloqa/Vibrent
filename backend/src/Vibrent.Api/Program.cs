@@ -8,6 +8,7 @@ using Vibrent.Api.Features.Categories;
 using Vibrent.Api.Features.Events;
 using Vibrent.Api.Features.Feed;
 using Vibrent.Api.Features.Media;
+using Vibrent.Api.Features.Ratings;
 using Vibrent.Api.Features.Reports;
 using Vibrent.Api.Features.Swipes;
 using Vibrent.Api.Features.Users;
@@ -47,6 +48,7 @@ app.MapFeedEndpoints();
 app.MapApplicationsEndpoints();
 app.MapBlocksEndpoints();
 app.MapReportsEndpoints();
+app.MapRatingsEndpoints();
 app.MapAdminEndpoints();
 app.MapMediaEndpoints();
 

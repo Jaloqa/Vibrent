@@ -11,4 +11,6 @@ public sealed record UserProfileResponse(
     IReadOnlyList<string> Interests,
     IReadOnlyList<string> Hobbies,
     IReadOnlyList<Guid> FavoriteCategoryIds,
-    DateTimeOffset MemberSince);
+    DateTimeOffset MemberSince,
+    double? RatingAverage,
+    int RatingCount);
