@@ -52,6 +52,8 @@ services:
       Email__Password: ${SMTP_PASSWORD:-}
       Email__FromAddress: ${SMTP_FROM:-no-reply@vibrent.local}
       Notifications__AppUrl: ${APP_URL:-http://localhost:3000}
+      Geocoding__UserAgent: ${GEOCODING_USER_AGENT:-Vibrent/1.0}
+      Geocoding__ContactEmail: ${GEOCODING_CONTACT_EMAIL:-}
     ports:
       - "${API_PORT:-8080}:8080"
     healthcheck:

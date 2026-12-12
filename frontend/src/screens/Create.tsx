@@ -1,7 +1,5 @@
 import { ArrowRight, CircleCheck, MapPin, Pencil, Rocket } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { VENUES } from "../data/demo";
-import { VenueCard } from "../components/cards";
 import {
   buildCustomVenue,
   CustomPlaceTile,
@@ -15,7 +13,6 @@ import {
   EmptyState,
   Field,
   Notice,
-  SectionLabel,
   Skeleton,
   TextArea,
   TextInput,
@@ -42,12 +39,11 @@ import { goBack, navigate } from "../lib/router";
 import type { Schemas } from "../shared/api/client";
 import { mediaUrl } from "../shared/api/media";
 import { problemMessage } from "../shared/api/problems";
-import { distanceTo, useMe } from "../store";
+import { useMe } from "../store";
 
 const STEPS = ["Kategoria", "Szczegóły", "Miejsce", "Podsumowanie"];
 
 type Place =
-  | { kind: "venue"; venueId: string }
   | { kind: "custom" }
   | { kind: "existing"; address: string; position: { x: number; y: number } };
 
@@ -114,24 +110,8 @@ export function Create({ editId }: { editId?: string }) {
     () => (customPlace ? buildCustomVenue(customPlace, me, activity) : null),
     [customPlace, me, activity],
   );
-  const venues = useMemo(
-    () =>
-      VENUES.filter((v) => v.city === me.location.city)
-        .map((v) => ({ v, d: distanceTo(me, v) ?? Infinity }))
-        .sort((a, b) => a.d - b.d)
-        .map((x) => x.v),
-    [me],
-  );
 
   const located: EventDraft = useMemo(() => {
-    if (place?.kind === "venue") {
-      const v = VENUES.find((x) => x.id === place.venueId)!;
-      return {
-        ...draft,
-        address: `${v.name}, ${v.address}`.slice(0, 200),
-        position: { x: v.x, y: v.y },
-      };
-    }
     if (place?.kind === "custom" && customVenue)
       return {
         ...draft,
@@ -396,7 +376,7 @@ export function Create({ editId }: { editId?: string }) {
           <section className="mt-6">
             <h2 className="text-[1.75rem] font-extrabold">Gdzie się spotykacie?</h2>
             <p className="mt-1 text-[0.9375rem] text-ink-600">
-              Wskaż punkt na mapie albo wybierz jedno z miejsc w okolicy.
+              Wyszukaj adres albo wskaż punkt na mapie.
             </p>
             {place?.kind === "existing" && (
               <button
@@ -434,22 +414,6 @@ export function Create({ editId }: { editId?: string }) {
                 setPickerOpen(false);
               }}
             />
-            {venues.length > 0 && (
-              <div className="mt-6 flex flex-col gap-3">
-                <SectionLabel>Miejsca w okolicy</SectionLabel>
-                {venues.map((v) => (
-                  <VenueCard
-                    key={v.id}
-                    venue={v}
-                    me={me}
-                    activity={activity}
-                    mapOnDemand
-                    selected={place?.kind === "venue" && place.venueId === v.id}
-                    onSelect={() => setPlace({ kind: "venue", venueId: v.id })}
-                  />
-                ))}
-              </div>
-            )}
             {errorFor("address") && (
               <p className="mt-3 text-[0.8125rem] font-semibold text-red-700" role="alert">
                 {errorFor("address")}

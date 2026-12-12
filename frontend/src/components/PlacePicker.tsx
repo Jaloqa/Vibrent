@@ -1,9 +1,11 @@
-import { Check, LocateFixed, MapPinned, MousePointerClick, Pencil } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Check, LocateFixed, MapPinned, MousePointerClick, Pencil, Search } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { activityById } from "../data/catalog";
 import type { ActivityId, User, Venue } from "../data/types";
 import { computeEta, fmtDistance, type Point } from "../lib/eta";
+import { toXY } from "../features/location/coords";
+import { searchPlaces, type GeocodedPlace } from "../features/location/geocode";
 import { distanceTo } from "../store";
 import { MapView } from "./MapView";
 import { Button, cx, Field, Sheet, TextArea, TextInput } from "./ui";
@@ -11,6 +13,7 @@ import { Button, cx, Field, Sheet, TextArea, TextInput } from "./ui";
 export interface CustomPlace extends Point {
   name: string;
   hint: string;
+  address?: string;
 }
 
 export const CUSTOM_VENUE_ID = "custom";
@@ -24,7 +27,7 @@ export function buildCustomVenue(place: CustomPlace, me: User, activity: Activit
     name: place.name.trim(),
     typeLabel: "Własne miejsce",
     types: [],
-    address: placeAddress(me.location.city),
+    address: place.address?.trim() || placeAddress(me.location.city),
     city: me.location.city,
     x: place.x,
     y: place.y,
@@ -54,6 +57,10 @@ export function PlacePickerSheet({
   const [point, setPoint] = useState<Point | null>(initial);
   const [name, setName] = useState(initial?.name ?? "");
   const [hint, setHint] = useState(initial?.hint ?? "");
+  const [address, setAddress] = useState(initial?.address);
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<GeocodedPlace[] | null>(null);
+  const [searching, setSearching] = useState(false);
   const [tried, setTried] = useState(false);
   // Kadr ustalany raz na otwarcie – mapa nie przeskakuje przy stawianiu pinezki.
   const [frame, setFrame] = useState<Point[]>([]);
@@ -64,13 +71,16 @@ export function PlacePickerSheet({
     setPoint(initial ? { x: initial.x, y: initial.y } : null);
     setName(initial?.name ?? "");
     setHint(initial?.hint ?? "");
+    setAddress(initial?.address);
+    setQuery("");
+    setResults(null);
     setTried(false);
     setFrame([initial ?? gps ?? { x: 0, y: -300 }]);
     // gps celowo pomijamy – zmiana pozycji nie powinna resetować formularza
   }, [open, initial]);
 
   const draftVenue = point
-    ? buildCustomVenue({ ...point, name: name || "Wybrane miejsce", hint }, me, activity)
+    ? buildCustomVenue({ ...point, name: name || "Wybrane miejsce", hint, address }, me, activity)
     : null;
   const eta = draftVenue ? computeEta(me, draftVenue) : null;
   const dist = draftVenue ? distanceTo(me, draftVenue) : null;
@@ -85,14 +95,43 @@ export function PlacePickerSheet({
   const save = () => {
     setTried(true);
     if (!point || nameError) return;
-    onSave({ ...point, name: name.trim(), hint: hint.trim() });
+    onSave({ ...point, name: name.trim(), hint: hint.trim(), address });
+  };
+
+  const pickPoint = (p: Point) => {
+    setPoint(p);
+    setAddress(undefined);
+  };
+
+  const search = async (e: FormEvent) => {
+    e.preventDefault();
+    if (query.trim().length < 3) return;
+    setSearching(true);
+    try {
+      setResults(await searchPlaces(query.trim(), gps));
+    } catch {
+      setResults([]);
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const choose = (place: GeocodedPlace) => {
+    const position = { lat: place.latitude, lng: place.longitude };
+    const { x, y } = toXY(position);
+    const chosen = { x: Math.round(x), y: Math.round(y), ...position };
+    setPoint(chosen);
+    setAddress(place.address || place.name);
+    if (!name.trim()) setName(place.name.slice(0, 40));
+    setFrame([chosen]);
+    setResults(null);
   };
 
   return createPortal(
     <Sheet
       open={open}
       onClose={onClose}
-      title="Wskaż miejsce na mapie"
+      title="Miejsce spotkania"
       wide
       footer={
         <Button
@@ -106,7 +145,51 @@ export function PlacePickerSheet({
         </Button>
       }
     >
-      <p className="-mt-1 flex items-center gap-1.5 text-[0.8125rem] text-ink-600">
+      <form onSubmit={search} role="search" className="-mt-1 mb-3 flex gap-2">
+        <TextInput
+          aria-label="Szukaj adresu lub miejsca"
+          value={query}
+          maxLength={200}
+          placeholder="Szukaj adresu, np. Rynek Główny 1"
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <Button
+          type="submit"
+          variant="secondary"
+          aria-label="Szukaj"
+          icon={<Search className="size-5" />}
+          disabled={query.trim().length < 3 || searching}
+        />
+      </form>
+      {results && (
+        <ul aria-label="Wyniki wyszukiwania" className="mb-3 flex flex-col gap-1.5">
+          {results.length === 0 && (
+            <li className="rounded-2xl bg-paper px-4 py-3 text-sm text-ink-600">
+              Nic nie znaleziono. Spróbuj innej nazwy albo wskaż punkt na mapie.
+            </li>
+          )}
+          {results.map((r) => (
+            <li key={`${r.latitude},${r.longitude}`}>
+              <button
+                type="button"
+                onClick={() => choose(r)}
+                className="flex w-full items-start gap-3 rounded-2xl bg-white px-4 py-3 text-left ring-1 ring-ink-200 hover:ring-brand-300"
+              >
+                <MapPinned className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden />
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-bold">{r.name}</span>
+                  {r.address && (
+                    <span className="block truncate text-[0.8125rem] text-ink-600">
+                      {r.address}
+                    </span>
+                  )}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="flex items-center gap-1.5 text-[0.8125rem] text-ink-600">
         <MousePointerClick className="size-4 shrink-0 text-brand-600" aria-hidden />
         Kliknij lub stuknij mapę, aby postawić pinezkę. Przeciągnij, by przesunąć widok.
       </p>
@@ -118,7 +201,7 @@ export function PlacePickerSheet({
           activity={activity}
           showRoute
           frame={frame}
-          onPick={(p) => setPoint(p)}
+          onPick={pickPoint}
           className="h-[min(24rem,46dvh)]"
         />
         {!point && (
@@ -132,7 +215,7 @@ export function PlacePickerSheet({
           {gps && (
             <button
               type="button"
-              onClick={() => setPoint({ x: gps.x, y: gps.y, lat: gps.lat, lng: gps.lng })}
+              onClick={() => pickPoint({ x: gps.x, y: gps.y, lat: gps.lat, lng: gps.lng })}
               className="flex min-h-10 items-center gap-1.5 rounded-full bg-white px-3.5 text-[0.8125rem] font-bold text-ink-900 shadow-card ring-1 ring-ink-200 hover:bg-paper"
             >
               <LocateFixed className="size-4 text-blue-600" aria-hidden />
@@ -243,14 +326,14 @@ export function CustomPlaceTile({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-display text-[1.0625rem] font-bold">
-            Dowolne miejsce z mapy
+            Wskaż miejsce spotkania
           </span>
           <span className="mt-0.5 block text-[0.8125rem] leading-snug text-ink-600">
-            Park, ławka, plac albo wejście do galerii – wskaż punkt samodzielnie.
+            Wyszukaj adres albo postaw pinezkę – park, kawiarnia, wejście do galerii.
           </span>
         </span>
         <span className="hidden shrink-0 rounded-full bg-ink-950 px-4 py-2 text-sm font-extrabold text-white sm:block">
-          Wskaż na mapie
+          Wybierz miejsce
         </span>
       </button>
     );

@@ -1,23 +1,14 @@
 import type { Meeting, TravelMode, User, Venue } from "../data/types";
 
-/**
- * Parametry szacowania czasu dotarcia.
- * UWAGA: wzór i wielkość marginesu NIE są zatwierdzone — to wartości robocze
- * prototypu, które wymagają osobnej decyzji produktowej.
- */
 export const ETA_CONFIG = {
-  approved: false,
   speedsKmh: { walk: 4.8, transit: 14, bike: 13 } as Record<TravelMode, number>,
-  /** stały narzut: oczekiwanie na tramwaj, zapięcie roweru itp. */
   overheadMin: { walk: 0, transit: 6, bike: 2 } as Record<TravelMode, number>,
-  /** dodatkowy zapas procentowy */
+  /** Streets are rarely straight: typical ratio of road distance to distance as the crow flies in cities. */
+  detourFactor: 1.3,
   marginPct: 0.2,
-  /** minimalny zapas w minutach */
   marginMinMinutes: 2,
-  /** szerokość przedziału ETA pokazywanego drugiej osobie */
-  sharedBandMinutes: 5,
-  /** po ilu minutach ponad wspólny czas uznajemy możliwe spóźnienie */
-  lateThresholdMinutes: 5,
+  /** Beyond this an estimate on foot, by bike or by city transit stops making sense. */
+  maxDistanceM: 40_000,
 };
 
 export const TRAVEL_LABEL: Record<TravelMode, string> = {
@@ -33,17 +24,21 @@ export interface Point {
   lng?: number;
 }
 
-export const straightDistance = (a: Point, b: Point) =>
-  Math.round(Math.hypot(a.x - b.x, a.y - b.y));
+const EARTH_RADIUS_M = 6_371_000;
+const toRad = (deg: number) => (deg * Math.PI) / 180;
 
-/** Uproszczona trasa „po ulicach” – łamana z dwoma zakrętami. */
-export function routeFor(from: Point, to: Point): Point[] {
-  const midX = from.x + (to.x - from.x) * 0.4;
-  return [from, { x: midX, y: from.y }, { x: midX, y: to.y }, to];
+/** Distance as the crow flies: great-circle when both points have coordinates, planar otherwise. */
+export function straightDistance(a: Point, b: Point): number {
+  if (a.lat != null && a.lng != null && b.lat != null && b.lng != null) {
+    const dLat = toRad(b.lat - a.lat);
+    const dLng = toRad(b.lng - a.lng);
+    const h =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+    return Math.round(2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(h)));
+  }
+  return Math.round(Math.hypot(a.x - b.x, a.y - b.y));
 }
-
-export const routeLength = (pts: Point[]) =>
-  pts.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - pts[i].x, p.y - pts[i].y), 0);
 
 export type EtaResult =
   | {
@@ -52,7 +47,6 @@ export type EtaResult =
       safeMin: number;
       routeM: number;
       mode: TravelMode;
-      source: "demo";
     }
   | { available: false; reason: string };
 
@@ -60,10 +54,11 @@ export function computeEta(user: User | undefined, venue: Venue, mode?: TravelMo
   if (!user) return { available: false, reason: "Brak danych o uczestniku" };
   if (user.location.mode !== "gps")
     return { available: false, reason: "Brak bieżącej lokalizacji" };
-  if (user.location.city !== venue.city)
-    return { available: false, reason: "Jesteś poza miastem spotkania" };
+  const straightM = straightDistance(user.location, venue);
+  if (straightM > ETA_CONFIG.maxDistanceM)
+    return { available: false, reason: "Spotkanie jest daleko od Ciebie" };
   const m = mode ?? user.travelMode;
-  const routeM = routeLength(routeFor(user.location, venue));
+  const routeM = straightM * ETA_CONFIG.detourFactor;
   const baseMin = Math.max(
     1,
     Math.round((routeM / 1000 / ETA_CONFIG.speedsKmh[m]) * 60 + ETA_CONFIG.overheadMin[m]),
@@ -75,7 +70,6 @@ export function computeEta(user: User | undefined, venue: Venue, mode?: TravelMo
     safeMin: baseMin + margin,
     routeM: Math.round(routeM),
     mode: m,
-    source: "demo",
   };
 }
 

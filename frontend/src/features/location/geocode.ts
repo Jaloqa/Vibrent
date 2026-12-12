@@ -1,33 +1,37 @@
+import { api, unwrap, type Schemas } from "../../shared/api/client";
+
 export const UNKNOWN_PLACE = "Twoja okolica";
 
-export interface ReverseGeocode {
-  city?: string;
-  locality?: string;
-}
+export type GeocodedPlace = Schemas["GeocodedPlace"];
 
-/** City when the fix is in one; otherwise the nearest village or hamlet. */
-export function placeName(result: ReverseGeocode): string {
-  const city = result.city?.trim();
-  if (city) return city;
-  const locality = result.locality?.trim();
-  if (locality) return locality;
-  return UNKNOWN_PLACE;
-}
+type NameLookup = (lat: number, lng: number) => Promise<string | null | undefined>;
 
+const lookupName: NameLookup = async (lat, lng) =>
+  (await unwrap(api.GET("/geocoding/reverse", { params: { query: { lat, lng } } }))).name;
+
+/** Town or village at the point, or a neutral label when the geocoder does not know it. */
 export async function reversePlace(
   lat: number,
   lng: number,
-  fetchImpl: typeof fetch = fetch,
+  lookup: NameLookup = lookupName,
 ): Promise<string> {
-  const url = new URL("https://api-bdc.io/data/reverse-geocode-client");
-  url.searchParams.set("latitude", String(lat));
-  url.searchParams.set("longitude", String(lng));
-  url.searchParams.set("localityLanguage", "pl");
   try {
-    const response = await fetchImpl(url, { signal: AbortSignal.timeout(4000) });
-    if (!response.ok) return UNKNOWN_PLACE;
-    return placeName((await response.json()) as ReverseGeocode);
+    return (await lookup(lat, lng))?.trim() || UNKNOWN_PLACE;
   } catch {
     return UNKNOWN_PLACE;
   }
+}
+
+export async function searchPlaces(
+  query: string,
+  near?: { lat?: number; lng?: number } | null,
+): Promise<GeocodedPlace[]> {
+  const lat = near?.lat;
+  const lng = near?.lng;
+  const result = await unwrap(
+    api.GET("/geocoding/search", {
+      params: { query: lat != null && lng != null ? { q: query, lat, lng } : { q: query } },
+    }),
+  );
+  return result.items;
 }
