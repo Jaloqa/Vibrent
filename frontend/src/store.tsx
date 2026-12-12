@@ -151,6 +151,6 @@ export const commonInterests = (a?: User, b?: User) =>
   a && b ? a.interests.filter((i) => b.interests.includes(i)) : [];
 
 export function distanceTo(me: User, venue: Venue): number | null {
-  if (me.location.city !== venue.city) return null;
+  if (me.location.mode !== "gps") return null;
   return straightDistance(me.location, venue);
 }

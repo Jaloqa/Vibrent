@@ -31,6 +31,7 @@ tags:
   - name: Ratings
   - name: Chat
   - name: Notifications
+  - name: Geocoding
   - name: Media
   - name: Admin
     description: >
@@ -529,6 +530,76 @@ paths:
       responses:
         '204':
           description: All marked as read
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /geocoding/reverse:
+    get:
+      tags: [Geocoding]
+      operationId: reverseGeocode
+      summary: Name the town or village at a point
+      description: Uses OpenStreetMap Nominatim through the API, cached and limited to one upstream request per second.
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+            minimum: -90
+            maximum: 90
+        - name: lng
+          in: query
+          required: true
+          schema:
+            type: number
+            minimum: -180
+            maximum: 180
+      responses:
+        '200':
+          description: The place name, or null when it is unknown or the geocoder is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceName'
+        '400':
+          $ref: '#/components/responses/ValidationProblem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /geocoding/search:
+    get:
+      tags: [Geocoding]
+      operationId: searchPlaces
+      summary: Find places and addresses, preferring those near a point
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 200
+        - name: lat
+          in: query
+          schema:
+            type: number
+            minimum: -90
+            maximum: 90
+        - name: lng
+          in: query
+          schema:
+            type: number
+            minimum: -180
+            maximum: 180
+      responses:
+        '200':
+          description: At most six places; empty when nothing matches or the geocoder is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceSearch'
+        '400':
+          $ref: '#/components/responses/ValidationProblem'
         '401':
           $ref: '#/components/responses/Unauthorized'
 
@@ -2235,6 +2306,34 @@ components:
       properties:
         count:
           type: integer
+
+    PlaceName:
+      type: object
+      properties:
+        name:
+          type: [string, 'null']
+
+    GeocodedPlace:
+      type: object
+      required: [name, address, latitude, longitude]
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+
+    PlaceSearch:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/GeocodedPlace'
 
     Problem:
       type: object

@@ -26,10 +26,19 @@ async function fillDetails(page: Page, title: string, date: Date, image?: string
   await page.getByRole("button", { name: "Dalej" }).click();
 }
 
+async function pickMyLocation(page: Page, name: string) {
+  await page.getByRole("button", { name: /Wskaż miejsce spotkania/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Miejsce spotkania" });
+  await sheet.getByRole("button", { name: "Moja lokalizacja" }).click();
+  await sheet.getByLabel("Nazwa miejsca").fill(name);
+  await sheet.getByRole("button", { name: "Zapisz to miejsce" }).click();
+  await expect(page.getByRole("button", { name: "Wybrane" })).toBeVisible();
+}
+
 async function createEventViaUi(page: Page, title: string, image?: string) {
   await page.goto("/#/app/create");
   await fillDetails(page, title, inDays(3), image);
-  await page.getByRole("button", { name: "Wybierz", exact: true }).first().click();
+  await pickMyLocation(page, "Wejście na Błonia");
   await page.getByRole("button", { name: "Dalej" }).click();
   await page.getByRole("button", { name: "Opublikuj" }).click();
   await expect(page.getByRole("heading", { name: "Wydarzenie opublikowane!" })).toBeVisible();

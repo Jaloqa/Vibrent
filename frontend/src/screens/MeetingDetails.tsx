@@ -151,7 +151,7 @@ export function MeetingDetails({ id }: { id: string }) {
             icon={<MapIcon className="size-4" />}
             onClick={() => navigate(`/app/map/${event.id}`)}
           >
-            Mapa (demo)
+            Mapa
           </Button>
           {(isMine || accepted) && (
             <Button
@@ -168,7 +168,7 @@ export function MeetingDetails({ id }: { id: string }) {
               icon={<Star className="size-4" />}
               onClick={() => navigate(`/app/finished/${event.id}`)}
             >
-              Oceń (demo)
+              Oceń
             </Button>
           )}
           {!isMine && (
