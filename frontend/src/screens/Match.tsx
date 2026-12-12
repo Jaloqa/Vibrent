@@ -107,7 +107,7 @@ export function Match({ id }: { id: string }) {
             icon={<MessageCircle className="size-5" />}
             onClick={() => navigate(`/app/chat/${application.eventId}`, { replace: true })}
           >
-            Czat (demo)
+            Czat
           </Button>
         </div>
       </main>

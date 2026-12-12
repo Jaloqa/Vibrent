@@ -381,6 +381,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/events/{eventId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List messages of the event chat, newest first
+         * @description Only the organizer and accepted participants can read the chat. New messages are also pushed live over the realtime hub (`/hubs/realtime`, method `ChatMessageReceived`) after calling `JoinEventChat(eventId)`.
+         */
+        get: operations["listChatMessages"];
+        put?: never;
+        /** Send a message to the event chat */
+        post: operations["sendChatMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/events/{eventId}/ratings": {
         parameters: {
             query?: never;
@@ -978,6 +1001,27 @@ export interface components {
             ratedUserId: string;
             score: number;
             comment?: string | null;
+        };
+        SendChatMessageRequest: {
+            text: string;
+        };
+        ChatMessage: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            senderId: string;
+            senderName: string;
+            senderAvatarUrl?: string | null;
+            text: string;
+            /** Format: date-time */
+            sentAt: string;
+        };
+        ChatMessagePage: {
+            items: components["schemas"]["ChatMessage"][];
+            /** @description Null when there are no older messages */
+            nextCursor?: string | null;
         };
         Rating: {
             /** Format: uuid */
@@ -1799,6 +1843,91 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    listChatMessages: {
+        parameters: {
+            query?: {
+                /** @description `nextCursor` from the previous page, to load older messages */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of messages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessagePage"];
+                };
+            };
+            400: components["responses"]["ValidationProblem"];
+            401: components["responses"]["Unauthorized"];
+            /** @description `Chat.NotParticipant` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["EventNotFound"];
+        };
+    };
+    sendChatMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendChatMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Message saved and pushed to everyone who joined the chat */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessage"];
+                };
+            };
+            400: components["responses"]["ValidationProblem"];
+            401: components["responses"]["Unauthorized"];
+            /** @description `Chat.NotParticipant` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["EventNotFound"];
+            /** @description `Chat.EventCancelled` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     rateAttendee: {

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Vibrent.Domain.Applications;
 using Vibrent.Domain.Categories;
+using Vibrent.Domain.Chat;
 using Vibrent.Domain.Events;
 using Vibrent.Domain.Ratings;
 using Vibrent.Domain.Reports;
@@ -26,6 +27,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<UserBlock> UserBlocks => Set<UserBlock>();
 
     public DbSet<Rating> Ratings => Set<Rating>();
+
+    public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);

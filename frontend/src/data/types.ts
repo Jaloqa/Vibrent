@@ -128,12 +128,3 @@ export interface Meeting {
   delays: Record<string, number>;
   arrivalIssues: Record<string, string>;
 }
-
-export interface Message {
-  id: string;
-  meetingId: string;
-  fromId: string;
-  text: string;
-  at: number;
-  failed?: boolean;
-}

@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { api, configureAuth, unwrap, type Schemas } from "../../shared/api/client";
+import { stopRealtime } from "../../shared/realtime/connection";
 import { profileLoadFailure } from "./outcome";
 import { clearToken, readStoredToken, readToken, writeToken } from "./session";
 
@@ -38,6 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOutRef = useRef(() => {});
   signOutRef.current = () => {
     clearToken();
+    void stopRealtime();
     setState({ status: "anonymous" });
   };
 

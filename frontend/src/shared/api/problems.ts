@@ -10,6 +10,8 @@ const CODE_MESSAGES: Record<string, string> = {
   "Auth.InvalidCurrentPassword": "Obecne hasło jest nieprawidłowe.",
   "Auth.UserBlocked": "To konto zostało zablokowane.",
   "Category.NotFound": "Wybrana kategoria nie istnieje.",
+  "Chat.EventCancelled": "Wydarzenie zostało odwołane – czat jest tylko do odczytu.",
+  "Chat.NotParticipant": "Czat jest dostępny tylko dla organizatora i zaakceptowanych uczestników.",
   "Event.Cancelled": "To wydarzenie zostało odwołane.",
   "Event.CapacityBelowAccepted":
     "Limit miejsc nie może być mniejszy niż liczba zaakceptowanych uczestników.",

@@ -109,10 +109,13 @@ export async function signIn(page: Page, account: { email: string; password: str
   await page.getByLabel("Hasło", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Zaloguj się" }).click();
   const share = page.getByRole("button", { name: "Udostępnij lokalizację", exact: true });
-  const nav = page.getByRole("navigation", { name: "Główna nawigacja" });
-  await expect(share.or(nav.first())).toBeVisible();
+  const signedIn = page
+    .getByRole("navigation", { name: "Główna nawigacja" })
+    .first()
+    .or(page.getByRole("heading", { name: "Jesteś na liście!" }));
+  await expect(share.or(signedIn)).toBeVisible();
   if (await share.isVisible()) {
     await share.click();
-    await expect(nav.first()).toBeVisible();
+    await expect(signedIn).toBeVisible();
   }
 }
