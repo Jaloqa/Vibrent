@@ -106,6 +106,12 @@ for (const user of SEED_USERS) {
       displayName: user.displayName,
       bio: user.bio.slice(0, 500),
       city: "Kraków",
+      birthDate: user.birthDate,
+      showAge: user.showAge,
+      styles: user.styles,
+      interests: user.interests,
+      hobbies: user.hobbies,
+      favoriteCategoryIds: user.favoriteCategoryIds,
     }),
     `profile ${user.key}`,
   );

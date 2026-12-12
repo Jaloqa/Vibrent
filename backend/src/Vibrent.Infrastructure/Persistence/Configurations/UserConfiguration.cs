@@ -17,6 +17,11 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(user => user.Bio).HasMaxLength(500);
         builder.Property(user => user.AvatarUrl).HasMaxLength(2048);
         builder.Property(user => user.City).HasMaxLength(100);
+        builder.Property(user => user.ShowAge).HasDefaultValue(true).HasSentinel(true);
+        builder.Property(user => user.Styles).HasColumnType("varchar(40)[]").HasDefaultValueSql("'{}'");
+        builder.Property(user => user.Interests).HasColumnType("varchar(40)[]").HasDefaultValueSql("'{}'");
+        builder.Property(user => user.Hobbies).HasColumnType("varchar(40)[]").HasDefaultValueSql("'{}'");
+        builder.Property(user => user.FavoriteCategoryIds).HasDefaultValueSql("'{}'");
         builder.Property(user => user.Role).HasConversion<string>().HasMaxLength(20);
 
         builder.HasIndex(user => user.Email).IsUnique();

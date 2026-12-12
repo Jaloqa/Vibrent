@@ -5,7 +5,9 @@ namespace Vibrent.Api.UnitTests.Features.Users;
 
 public sealed class UpdateProfileValidatorTests
 {
-    private readonly UpdateProfileValidator _validator = new();
+    private static readonly DateTimeOffset Now = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
+
+    private readonly UpdateProfileValidator _validator = new(new FixedTimeProvider(Now));
 
     [Fact]
     public void Should_Pass_When_OptionalFieldsAreMissing()
@@ -44,5 +46,41 @@ public sealed class UpdateProfileValidatorTests
             new string('c', cityLength));
 
         _validator.Validate(command).Errors.ShouldContain(error => error.PropertyName == property);
+    }
+
+    [Fact]
+    public void Should_Pass_When_UserTurnedEighteenToday()
+    {
+        var command = new UpdateProfileCommand(Guid.CreateVersion7(), "Ola", null, null, BirthDate: new DateOnly(2008, 6, 15));
+
+        _validator.Validate(command).IsValid.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Should_Fail_When_UserIsYoungerThanEighteen()
+    {
+        var command = new UpdateProfileCommand(Guid.CreateVersion7(), "Ola", null, null, BirthDate: new DateOnly(2008, 6, 16));
+
+        _validator.Validate(command).Errors.ShouldContain(error => error.PropertyName == nameof(UpdateProfileCommand.BirthDate));
+    }
+
+    [Fact]
+    public void Should_Fail_When_TooManyInterestsAreGiven()
+    {
+        var interests = Enumerable.Range(0, UpdateProfileValidator.MaximumTags + 1).Select(index => $"Interest {index}").ToList();
+        var command = new UpdateProfileCommand(Guid.CreateVersion7(), "Ola", null, null, Interests: interests);
+
+        _validator.Validate(command).Errors.ShouldContain(error => error.PropertyName == nameof(UpdateProfileCommand.Interests));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData("This hobby name is definitely longer than forty characters")]
+    public void Should_Fail_When_HobbyIsBlankOrTooLong(string hobby)
+    {
+        var command = new UpdateProfileCommand(Guid.CreateVersion7(), "Ola", null, null, Hobbies: [hobby]);
+
+        _validator.Validate(command).Errors.ShouldContain(error => error.PropertyName == nameof(UpdateProfileCommand.Hobbies));
     }
 }

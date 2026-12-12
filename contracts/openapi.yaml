@@ -155,6 +155,26 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /users/{userId}:
+    get:
+      tags: [Users]
+      operationId: getUserProfile
+      summary: Get another user's public profile
+      description: Email and birth date are never exposed; `age` is null when the user hides it. Blocked accounts are not found.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Public profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+
   /categories:
     get:
       tags: [Categories]
@@ -918,6 +938,73 @@ components:
         city:
           type: [string, 'null']
           maxLength: 100
+        birthDate:
+          type: [string, 'null']
+          format: date
+          description: The user must be at least 18. Omitted or null keeps the current value.
+        showAge:
+          type: [boolean, 'null']
+          description: Whether other users see the age. Omitted or null keeps the current value.
+        styles:
+          $ref: '#/components/schemas/ProfileTagsUpdate'
+        interests:
+          $ref: '#/components/schemas/ProfileTagsUpdate'
+        hobbies:
+          $ref: '#/components/schemas/ProfileTagsUpdate'
+        favoriteCategoryIds:
+          type: [array, 'null']
+          maxItems: 20
+          description: Existing category ids. Omitted or null keeps the current value, an empty array clears it.
+          items:
+            type: string
+            format: uuid
+
+    ProfileTagsUpdate:
+      type: [array, 'null']
+      maxItems: 20
+      description: Trimmed and deduplicated case-insensitively. Omitted or null keeps the current value, an empty array clears it.
+      items:
+        type: string
+        minLength: 1
+        maxLength: 40
+
+    UserProfile:
+      type: object
+      required: [id, displayName, styles, interests, hobbies, favoriteCategoryIds, memberSince]
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        bio:
+          type: [string, 'null']
+        avatarUrl:
+          type: [string, 'null']
+        city:
+          type: [string, 'null']
+        age:
+          type: [integer, 'null']
+        styles:
+          type: array
+          items:
+            type: string
+        interests:
+          type: array
+          items:
+            type: string
+        hobbies:
+          type: array
+          items:
+            type: string
+        favoriteCategoryIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        memberSince:
+          type: string
+          format: date-time
 
     AuthResponse:
       type: object
@@ -932,7 +1019,7 @@ components:
 
     Profile:
       type: object
-      required: [id, email, displayName, role]
+      required: [id, email, displayName, role, showAge, styles, interests, hobbies, favoriteCategoryIds]
       properties:
         id:
           type: string
@@ -950,6 +1037,28 @@ components:
         role:
           type: string
           enum: [User, Admin]
+        birthDate:
+          type: [string, 'null']
+          format: date
+        showAge:
+          type: boolean
+        styles:
+          type: array
+          items:
+            type: string
+        interests:
+          type: array
+          items:
+            type: string
+        hobbies:
+          type: array
+          items:
+            type: string
+        favoriteCategoryIds:
+          type: array
+          items:
+            type: string
+            format: uuid
 
     Category:
       type: object
