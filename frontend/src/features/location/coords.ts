@@ -1,6 +1,8 @@
 export interface MapPoint {
   x: number;
   y: number;
+  lat?: number;
+  lng?: number;
 }
 
 export interface LatLng {
@@ -25,4 +27,10 @@ export function toXY(position: LatLng): MapPoint {
     x: (position.lng - MAP_ORIGIN.lng) * METERS_PER_DEGREE_LNG,
     y: (MAP_ORIGIN.lat - position.lat) * METERS_PER_DEGREE_LAT,
   };
+}
+
+/** A point picked on the real map keeps its coordinates; catalog places are projected from the Kraków grid. */
+export function plotLatLng(point: MapPoint): LatLng {
+  if (point.lat != null && point.lng != null) return { lat: point.lat, lng: point.lng };
+  return toLatLng(point);
 }

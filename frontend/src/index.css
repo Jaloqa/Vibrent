@@ -201,6 +201,19 @@
   }
 }
 
+.leaflet-container {
+  height: 100%;
+  width: 100%;
+  z-index: 0;
+  font-family: inherit;
+  background: #e7e4dc;
+}
+
+.leaflet-container img {
+  max-width: none;
+  max-height: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

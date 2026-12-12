@@ -11,6 +11,7 @@ import { ApiError } from "./shared/api/client";
 import { mediaUrl } from "./shared/api/media";
 import { problemMessage } from "./shared/api/problems";
 import { match, Redirect, useRoute } from "./lib/router";
+import { hasGps } from "./features/location/gps";
 import { findUser, StoreProvider, useStore } from "./store";
 import { Chat } from "./screens/Chat";
 import { Create } from "./screens/Create";
@@ -77,7 +78,7 @@ function Routes() {
   if (auth.status === "anonymous") return <Redirect to="/login" />;
   if (!me) return <SessionLoading />;
   // Lokalizacja jest wymagana – bez bieżącej pozycji aplikacja prosi o jej udostępnienie.
-  if (findUser(state, me)?.location.mode !== "gps") return <LocationGate />;
+  if (!hasGps(findUser(state, me)?.location)) return <LocationGate />;
 
   let p: Record<string, string> | null;
   let screen: React.ReactNode = null;

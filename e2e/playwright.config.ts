@@ -11,6 +11,8 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
     locale: "pl-PL",
     timezoneId: "Europe/Warsaw",
+    geolocation: { latitude: 50.0617, longitude: 19.9373 },
+    permissions: ["geolocation"],
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },

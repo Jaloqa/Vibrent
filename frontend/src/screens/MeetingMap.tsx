@@ -1,7 +1,7 @@
 import { Bike, Footprints, MapPinOff, TramFront } from "lucide-react";
 import { MapView } from "../components/MapView";
 import { TopBar } from "../components/Shell";
-import { Chip, DemoBadge, EmptyState, Notice, Skeleton } from "../components/ui";
+import { Chip, EmptyState, Notice, Skeleton } from "../components/ui";
 import type { TravelMode } from "../data/types";
 import { categoryActivity } from "../features/categories/categories";
 import { useEvent } from "../features/events/api";
@@ -46,7 +46,6 @@ export function MeetingMap({ id }: { id: string }) {
     <div className="pb-10">
       <TopBar title="Mapa wydarzenia" sub={event.title} />
       <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 pt-4 lg:px-8">
-        <DemoBadge>Mapa demonstracyjna – pozycja i czas dojazdu są symulowane</DemoBadge>
         <MapView
           me={me.location}
           venue={venue}
@@ -64,9 +63,7 @@ export function MeetingMap({ id }: { id: string }) {
             </p>
           ) : (
             <Notice tone="info" className="mt-3">
-              {venue.city === "poza mapą"
-                ? "Mapa demonstracyjna obejmuje centrum Krakowa – to miejsce jest poza nią."
-                : eta.reason}
+              {eta.reason}
             </Notice>
           )}
           <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Sposób dojazdu">

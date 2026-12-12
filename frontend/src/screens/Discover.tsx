@@ -28,7 +28,7 @@ import { useMyApplications } from "../features/applications/api";
 import { categoryStyle } from "../features/categories/categories";
 import { useCategories } from "../features/categories/useCategories";
 import { useFeed } from "../features/feed/useFeed";
-import { toLatLng } from "../features/location/coords";
+import { hasGps } from "../features/location/gps";
 import { navigate } from "../lib/router";
 import { ApiError } from "../shared/api/client";
 import { problemMessage } from "../shared/api/problems";
@@ -80,7 +80,8 @@ export function Discover() {
   useEffect(() => writePrefs(me.id, prefs), [me.id, prefs]);
 
   const position = useMemo(
-    () => (me.location.mode === "gps" ? toLatLng(me.location) : undefined),
+    () =>
+      hasGps(me.location) ? { lat: me.location.lat!, lng: me.location.lng! } : undefined,
     [me.location],
   );
   const filters = useMemo(
@@ -127,11 +128,10 @@ export function Discover() {
           type="button"
           onClick={() => setLocOpen(true)}
           className="flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-white px-3.5 text-sm font-bold ring-1 ring-ink-200 hover:ring-ink-300"
-          aria-label={`Lokalizacja: ${me.location.city}, ${me.location.district}. Szczegóły`}
+          aria-label={`Lokalizacja: ${me.location.city}. Szczegóły`}
         >
           <LocateFixed className="size-4 text-brand-600" aria-hidden />
           {me.location.city}
-          <span className="font-semibold text-ink-600">{me.location.district}</span>
         </button>
         <RefreshLocationButton className="-ml-1" />
         <button
@@ -279,7 +279,7 @@ export function Discover() {
         <div className="rounded-3xl bg-white p-5 ring-1 ring-ink-200">
           <SectionLabel>W Twojej okolicy</SectionLabel>
           <dl className="mt-3 grid grid-cols-3 gap-3">
-            <Stat label="Miasto" value={me.location.city} />
+            <Stat label="Okolica" value={me.location.city} />
             <Stat label="Promień" value={radiusLabel} />
             <Stat label="Propozycje" value={`${feed.cards.length}${feed.hasMore ? "+" : ""}`} />
           </dl>
@@ -300,7 +300,7 @@ export function Discover() {
 
       <Sheet open={radiusOpen} onClose={() => setRadiusOpen(false)} title="Odległość">
         <p className="text-[0.8125rem] text-ink-600">
-          Liczymy od Twojej bieżącej pozycji (w prototypie symulowanej).
+          Liczymy od Twojej bieżącej pozycji.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {RADIUS_OPTIONS.map((r) => (

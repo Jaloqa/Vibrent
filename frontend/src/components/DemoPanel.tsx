@@ -34,8 +34,7 @@ export function DemoPanel({ open, onClose }: { open: boolean; onClose: () => voi
   return (
     <Sheet open={open} onClose={onClose} title="Panel demonstracyjny" wide>
       <p className="text-sm leading-relaxed text-ink-600">
-        Konta, wydarzenia i zgłoszenia pochodzą z API. Lokalizacja, mapa, czat i oceny są symulowane
-        w przeglądarce.
+        Konta, wydarzenia i zgłoszenia pochodzą z API. Czat i oceny są symulowane w przeglądarce.
       </p>
 
       <SectionLabel className="mt-5">Konta demonstracyjne (hasło {DEMO_PASSWORD})</SectionLabel>

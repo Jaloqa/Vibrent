@@ -31,7 +31,7 @@ import { ApiError } from "../shared/api/client";
 import { fieldMessage, problemMessage } from "../shared/api/problems";
 import { useStore } from "../store";
 import { ChipGroup, PhotoPicker } from "./Profile";
-import { simulatedPosition } from "../components/Location";
+import { currentLocation, LocationError } from "../features/location/gps";
 
 const STEPS = [
   "Konto",
@@ -65,6 +65,7 @@ export function Onboarding() {
   const [tried, setTried] = useState(false);
   const [showPw, setShowPw] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string>();
   const [f, setF] = useState({
     email: "",
     password: "",
@@ -435,21 +436,29 @@ export function Onboarding() {
                   }
                   onClick={() => {
                     setLocating(true);
-                    setTimeout(() => {
-                      setF((cur) => ({ ...cur, location: simulatedPosition(undefined, false) }));
-                      setLocating(false);
-                    }, 900);
+                    setLocationError(undefined);
+                    currentLocation().then(
+                      (location) => setF((cur) => ({ ...cur, location })),
+                      (error: unknown) =>
+                        setLocationError(
+                          error instanceof LocationError
+                            ? error.message
+                            : "Nie udało się odczytać pozycji. Spróbuj ponownie.",
+                        ),
+                    ).finally(() => setLocating(false));
                   }}
                 >
                   {locating
                     ? "Pobieranie lokalizacji…"
                     : f.location?.mode === "gps"
-                      ? `Udostępniono · ${f.location.city}, ${f.location.district}`
+                      ? `Udostępniono · ${f.location.city}`
                       : "Zezwól na lokalizację"}
                 </Button>
-                <p className="mt-2 text-center text-xs text-ink-600">
-                  W prototypie pozycja jest symulowana: Kraków, Stare Miasto.
-                </p>
+                {locationError && (
+                  <p className="mt-2 text-center text-xs font-semibold text-red-700" role="alert">
+                    {locationError}
+                  </p>
+                )}
               </div>
               <div>
                 <p className="text-[0.8125rem] leading-relaxed text-ink-600">

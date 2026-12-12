@@ -108,7 +108,11 @@ export async function signIn(page: Page, account: { email: string; password: str
   await page.getByLabel("E-mail").fill(account.email);
   await page.getByLabel("Hasło", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Zaloguj się" }).click();
-  const share = page.getByRole("button", { name: "Udostępnij lokalizację" });
-  await expect(share.or(page.getByRole("navigation").first())).toBeVisible();
-  if (await share.isVisible()) await share.click();
+  const share = page.getByRole("button", { name: /lokalizację/ });
+  const nav = page.getByRole("navigation", { name: "Główna nawigacja" });
+  await expect(share.or(nav.first())).toBeVisible();
+  if (await share.isVisible()) {
+    await share.click();
+    await expect(nav.first()).toBeVisible();
+  }
 }

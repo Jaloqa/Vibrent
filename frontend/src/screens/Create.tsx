@@ -136,7 +136,12 @@ export function Create({ editId }: { editId?: string }) {
       return {
         ...draft,
         address: `${customVenue.name}, ${customVenue.address}`.slice(0, 200),
-        position: { x: customVenue.x, y: customVenue.y },
+        position: {
+          x: customVenue.x,
+          y: customVenue.y,
+          lat: customVenue.lat,
+          lng: customVenue.lng,
+        },
       };
     if (place?.kind === "existing")
       return { ...draft, address: place.address, position: place.position };

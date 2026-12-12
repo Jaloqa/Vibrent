@@ -1,67 +1,45 @@
 import { FlaskConical, LocateFixed, LogOut, MapPin, RefreshCw, ShieldCheck } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { DEMO_USERS } from "../data/demo";
-import type { UserLocation } from "../data/types";
+import { useState } from "react";
 import { navigate } from "../lib/router";
 import { useMe, useStore } from "../store";
 import { useAuth } from "../features/auth/AuthProvider";
 import { DEMO_ENABLED } from "../features/demo/flags";
+import { currentLocation, hasGps, LocationError } from "../features/location/gps";
 import { DemoPanel } from "./DemoPanel";
 import { Button, cx, Logo, Notice, Sheet, useToast } from "./ui";
 
-const DEFAULT_GPS: Omit<UserLocation, "mode"> = {
-  city: "Kraków",
-  district: "Stare Miasto",
-  x: 260,
-  y: 220,
-};
-
-/** Symulowany odczyt GPS: pozycja „domowa” konta demo z niewielkim rozrzutem pomiaru. */
-export function simulatedPosition(userId?: string, jitter = true): UserLocation {
-  const base = DEMO_USERS.find((u) => u.id === userId)?.location ?? DEFAULT_GPS;
-  const j = () => (jitter ? Math.round((Math.random() - 0.5) * 80) : 0);
-  return {
-    city: base.city,
-    district: base.district,
-    x: base.x + j(),
-    y: base.y + j(),
-    mode: "gps",
-    updatedAt: Date.now(),
-  };
-}
-
-const LOCATE_MS = 900;
-
-/** Udostępnienie / odświeżenie bieżącej lokalizacji z symulowanym czasem pobierania. */
+/** Udostępnienie / odświeżenie bieżącej lokalizacji z GPS przeglądarki. */
 export function useLocationActions() {
   const { dispatch } = useStore();
   const me = useMe();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
 
   const locate = (onDone?: () => void) => {
     if (!me || busy) return;
-    const first = me.location.mode !== "gps";
+    const first = !hasGps(me.location);
     setBusy(true);
-    timer.current = setTimeout(() => {
-      const location = simulatedPosition(me.id);
-      // Pierwsze udostępnienie ustawia też zalecany promień dla miasta; odświeżenie – nie.
-      dispatch(first ? { type: "set_location", location } : { type: "update_position", location });
-      setBusy(false);
-      toast(first ? "Lokalizacja udostępniona" : "Lokalizacja odświeżona", {
-        tone: "success",
-        sub: `${location.city}, ${location.district} · symulacja demonstracyjna`,
-      });
-      onDone?.();
-    }, LOCATE_MS);
+    currentLocation().then(
+      (location) => {
+        dispatch(first ? { type: "set_location", location } : { type: "update_position", location });
+        toast(first ? "Lokalizacja udostępniona" : "Lokalizacja odświeżona", {
+          tone: "success",
+          sub: location.city,
+        });
+        onDone?.();
+      },
+      (error: unknown) => {
+        toast(error instanceof LocationError ? error.message : "Nie udało się odczytać pozycji.", {
+          tone: "error",
+        });
+      },
+    ).finally(() => setBusy(false));
   };
   return { locate, busy };
 }
 
 export function fmtUpdated(ts?: number) {
-  if (!ts) return "pozycja demonstracyjna";
+  if (!ts) return "pozycja nieodświeżona";
   const min = Math.floor((Date.now() - ts) / 60000);
   if (min < 1) return "zaktualizowano przed chwilą";
   if (min < 60) return `zaktualizowano ${min} min temu`;
@@ -125,7 +103,7 @@ export function LocationSheet({ open, onClose }: { open: boolean; onClose: () =>
         <div className="min-w-0" aria-live="polite">
           <p className="text-xs font-bold uppercase tracking-wider text-ink-500">Bieżąca pozycja</p>
           <p className="mt-0.5 truncate font-display text-xl font-bold">
-            {loc.city}, {loc.district}
+            {loc.city}
           </p>
           <p className="text-[0.8125rem] text-ink-600">
             {busy ? "Pobieranie nowej pozycji…" : fmtUpdated(loc.updatedAt)}
@@ -140,9 +118,6 @@ export function LocationSheet({ open, onClose }: { open: boolean; onClose: () =>
         Inni nigdy nie zobaczą Twojej pozycji, trasy ani historii lokalizacji – tylko przybliżony
         czas przybycia na spotkanie.
       </Notice>
-      <p className="mt-3 text-center text-xs text-ink-600">
-        W prototypie pozycja jest symulowana (Kraków).
-      </p>
     </Sheet>
   );
 }
@@ -219,7 +194,7 @@ export function LocationGate() {
         </Button>
         <p className="mt-3 text-center text-xs leading-relaxed text-ink-600">
           Jeśli przeglądarka zablokowała dostęp, zezwól na lokalizację w ustawieniach witryny i
-          spróbuj ponownie. W prototypie pozycja jest symulowana.
+          spróbuj ponownie.
         </p>
         <button
           type="button"

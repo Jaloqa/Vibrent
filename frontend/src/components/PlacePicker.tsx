@@ -5,8 +5,8 @@ import { activityById } from "../data/catalog";
 import type { ActivityId, User, Venue } from "../data/types";
 import { computeEta, fmtDistance, type Point } from "../lib/eta";
 import { distanceTo } from "../store";
-import { MAP_BOUNDS, MapView, nearestDistrict } from "./MapView";
-import { Button, cx, DemoBadge, Field, Sheet, TextArea, TextInput } from "./ui";
+import { MapView } from "./MapView";
+import { Button, cx, Field, Sheet, TextArea, TextInput } from "./ui";
 
 export interface CustomPlace extends Point {
   name: string;
@@ -15,10 +15,7 @@ export interface CustomPlace extends Point {
 
 export const CUSTOM_VENUE_ID = "custom";
 
-const placeAddress = (p: Point, city: string) =>
-  city === "Kraków"
-    ? `Punkt na mapie · okolice: ${nearestDistrict(p)}`
-    : `Punkt na mapie · ${city}`;
+const placeAddress = (city: string) => `Punkt na mapie · ${city}`;
 
 /** Zamienia wskazany punkt na „miejsce” zgodne z resztą aplikacji (karty, mapa, ETA). */
 export function buildCustomVenue(place: CustomPlace, me: User, activity: ActivityId): Venue {
@@ -27,19 +24,16 @@ export function buildCustomVenue(place: CustomPlace, me: User, activity: Activit
     name: place.name.trim(),
     typeLabel: "Własne miejsce",
     types: [],
-    address: placeAddress(place, me.location.city),
+    address: placeAddress(me.location.city),
     city: me.location.city,
     x: place.x,
     y: place.y,
+    lat: place.lat,
+    lng: place.lng,
     photo: activityById(activity).photo,
     description: place.hint.trim() || "Miejsce wskazane przez organizatora na mapie.",
   };
 }
-
-const clampToMap = (p: Point): Point => ({
-  x: Math.min(MAP_BOUNDS.maxX, Math.max(MAP_BOUNDS.minX, p.x)),
-  y: Math.min(MAP_BOUNDS.maxY, Math.max(MAP_BOUNDS.minY, p.y)),
-});
 
 export function PlacePickerSheet({
   open,
@@ -124,7 +118,7 @@ export function PlacePickerSheet({
           activity={activity}
           showRoute
           frame={frame}
-          onPick={(p) => setPoint(clampToMap(p))}
+          onPick={(p) => setPoint(p)}
           className="h-[min(24rem,46dvh)]"
         />
         {!point && (
@@ -138,14 +132,13 @@ export function PlacePickerSheet({
           {gps && (
             <button
               type="button"
-              onClick={() => setPoint(clampToMap({ x: gps.x, y: gps.y }))}
+              onClick={() => setPoint({ x: gps.x, y: gps.y, lat: gps.lat, lng: gps.lng })}
               className="flex min-h-10 items-center gap-1.5 rounded-full bg-white px-3.5 text-[0.8125rem] font-bold text-ink-900 shadow-card ring-1 ring-ink-200 hover:bg-paper"
             >
               <LocateFixed className="size-4 text-blue-600" aria-hidden />
               Moja lokalizacja
             </button>
           )}
-          <DemoBadge className="pointer-events-none">Mapa poglądowa</DemoBadge>
         </div>
       </div>
 

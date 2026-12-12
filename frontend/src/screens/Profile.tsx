@@ -199,7 +199,7 @@ export function OwnProfile() {
             <span className="flex-1">
               <span className="block font-bold">Lokalizacja</span>
               <span className="block text-[0.8125rem] text-ink-600">
-                {me.location.city}, {me.location.district} · {fmtUpdated(me.location.updatedAt)}
+                {me.location.city} · {fmtUpdated(me.location.updatedAt)}
               </span>
             </span>
           </button>

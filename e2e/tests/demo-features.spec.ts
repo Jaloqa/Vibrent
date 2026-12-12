@@ -18,7 +18,7 @@ test("Should_OpenDemoChatAndMap_When_ParticipantAccepted", async ({ page, reques
   await expect(page.getByRole("list", { name: "Wiadomości" })).toContainText("Do zobaczenia na miejscu!");
 
   await page.goto(`/#/app/map/${event.id}`);
-  await expect(page.getByText("Mapa demonstracyjna")).toBeVisible();
+  await expect(page.locator(".leaflet-container")).toBeVisible();
   await expect(page.getByText("Błonia, Kraków")).toBeVisible();
 });
 

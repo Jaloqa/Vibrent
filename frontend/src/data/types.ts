@@ -50,13 +50,15 @@ export type ActivityId =
 export type TravelMode = "walk" | "transit" | "bike";
 
 export interface UserLocation {
-  /** gps = bieżąca pozycja (symulowana); manual = brak bieżącej pozycji (np. cofnięta zgoda
-   *  albo dane sprzed wymogu lokalizacji) – wtedy aplikacja prosi o jej udostępnienie. */
+  /** gps = odczyt z przeglądarki; manual = brak zgody albo jeszcze nieudostępniona pozycja. */
   mode: "gps" | "manual";
+  /** Najbliższe miasto albo miejscowość. Dzielnica nie jest pokazywana. */
   city: string;
   district: string;
   x: number;
   y: number;
+  lat?: number;
+  lng?: number;
   /** kiedy pozycja została ostatnio pobrana (ms) */
   updatedAt?: number;
 }
@@ -86,6 +88,8 @@ export interface Venue {
   city: string;
   x: number;
   y: number;
+  lat?: number;
+  lng?: number;
   photo: string;
   description: string;
   promoted?: boolean;

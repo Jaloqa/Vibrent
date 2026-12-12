@@ -28,15 +28,15 @@ export function startsAtOf(draft: Pick<EventDraft, "date" | "time">): Date {
 }
 
 export function toEventRequest(draft: EventDraft): Schemas["EventRequest"] {
-  const { lat, lng } = toLatLng(draft.position);
+  const projected = toLatLng(draft.position);
   return {
     categoryId: draft.categoryId,
     title: draft.title.trim(),
     description: draft.description.trim(),
     startsAt: startsAtOf(draft).toISOString(),
     address: draft.address.trim(),
-    latitude: lat,
-    longitude: lng,
+    latitude: draft.position.lat ?? projected.lat,
+    longitude: draft.position.lng ?? projected.lng,
     capacity: draft.capacity,
   };
 }

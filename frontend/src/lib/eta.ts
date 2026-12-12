@@ -29,6 +29,8 @@ export const TRAVEL_LABEL: Record<TravelMode, string> = {
 export interface Point {
   x: number;
   y: number;
+  lat?: number;
+  lng?: number;
 }
 
 export const straightDistance = (a: Point, b: Point) =>

@@ -23,7 +23,6 @@ import {
   Button,
   Chip,
   cx,
-  DemoBadge,
   MeetingStatusPill,
   Notice,
   photoUrl,
@@ -192,9 +191,6 @@ function VenueMapSheet({
           showRoute
           className="h-[min(22rem,48dvh)]"
         />
-        <DemoBadge className="pointer-events-none absolute bottom-3 left-3">
-          Mapa poglądowa · pozycja symulowana
-        </DemoBadge>
       </div>
 
       {eta.available ? (
