@@ -7,6 +7,7 @@ public sealed record EventApplicationResponse(
     ApplicationStatus Status,
     DateTimeOffset CreatedAt,
     DateTimeOffset? DecidedAt,
+    bool IsSuperLike,
     ApplicantResponse Applicant);
 
 public sealed record ApplicantResponse(Guid Id, string DisplayName, string? Bio, string? AvatarUrl, string? City);

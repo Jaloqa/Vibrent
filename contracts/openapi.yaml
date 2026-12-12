@@ -314,7 +314,7 @@ paths:
       tags: [Swipes]
       operationId: swipeEvent
       summary: Like or dislike an event card
-      description: A like creates a pending application.
+      description: A like or a super like creates a pending application. Super likes are listed first to the organizer.
       requestBody:
         required: true
         content:
@@ -341,7 +341,7 @@ paths:
         '404':
           $ref: '#/components/responses/EventNotFound'
         '409':
-          description: '`Swipe.AlreadySwiped`, `Event.NoFreeSeats`, `Event.Cancelled` or `Event.Finished`'
+          description: '`Swipe.AlreadySwiped`, `Swipe.SuperLikeLimitReached`, `Event.NoFreeSeats`, `Event.Cancelled` or `Event.Finished`'
           content:
             application/problem+json:
               schema:
@@ -1200,6 +1200,21 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
+  /users/me/super-likes:
+    get:
+      tags: [Swipes]
+      operationId: getSuperLikes
+      summary: Super likes left in the last 24 hours
+      responses:
+        '200':
+          description: The daily pool
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuperLikes'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /users/me/avatar:
     put:
       tags: [Users]
@@ -1733,7 +1748,21 @@ components:
 
     SwipeDecision:
       type: string
-      enum: [Like, Dislike]
+      enum: [Like, Dislike, SuperLike]
+      description: A like and a super like both apply; super likes are limited to three in any 24 hours.
+
+    SuperLikes:
+      type: object
+      required: [limit, remaining]
+      properties:
+        limit:
+          type: integer
+        remaining:
+          type: integer
+        nextAvailableAt:
+          type: [string, 'null']
+          format: date-time
+          description: When the next super like becomes available; null while some are left
 
     SwipeRequest:
       type: object
@@ -1754,7 +1783,7 @@ components:
         applicationId:
           type: [string, 'null']
           format: uuid
-          description: Id of the pending application created by a like
+          description: Id of the pending application created by a like or a super like
 
     ApplicationStatus:
       type: string
@@ -1778,7 +1807,7 @@ components:
 
     EventApplication:
       type: object
-      required: [id, status, createdAt, applicant]
+      required: [id, status, createdAt, isSuperLike, applicant]
       properties:
         id:
           type: string
@@ -1791,6 +1820,8 @@ components:
         decidedAt:
           type: [string, 'null']
           format: date-time
+        isSuperLike:
+          type: boolean
         applicant:
           $ref: '#/components/schemas/Applicant'
 
@@ -1811,7 +1842,7 @@ components:
 
     MyApplication:
       type: object
-      required: [id, status, createdAt, eventId, eventTitle, eventStartsAt, eventAddress, eventStatus]
+      required: [id, status, createdAt, isSuperLike, eventId, eventTitle, eventStartsAt, eventAddress, eventStatus]
       properties:
         id:
           type: string
@@ -1824,6 +1855,8 @@ components:
         decidedAt:
           type: [string, 'null']
           format: date-time
+        isSuperLike:
+          type: boolean
         eventId:
           type: string
           format: uuid

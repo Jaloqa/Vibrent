@@ -1,8 +1,9 @@
-import { CalendarClock, Check, Inbox, Lock, MapPin, UserRound, Users, X } from "lucide-react";
+import { CalendarClock, Check, Inbox, Lock, MapPin, Star, UserRound, Users, X } from "lucide-react";
 import { useState } from "react";
 import { TopBar } from "../components/Shell";
 import {
   Avatar,
+  cx,
   Button,
   EmptyState,
   Notice,
@@ -154,7 +155,10 @@ export function Organizer({ id }: { id: string }) {
                 {group.map((a) => (
                   <li
                     key={a.id}
-                    className="flex flex-wrap items-center gap-3 rounded-3xl bg-white p-3.5 ring-1 ring-ink-200"
+                    className={cx(
+                      "flex flex-wrap items-center gap-3 rounded-3xl bg-white p-3.5 ring-1",
+                      a.isSuperLike ? "ring-2 ring-sky-400" : "ring-ink-200",
+                    )}
                   >
                     <Avatar
                       src={mediaUrl(a.applicant.avatarUrl) ?? ""}
@@ -162,7 +166,14 @@ export function Organizer({ id }: { id: string }) {
                       size={48}
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-bold">{a.applicant.displayName}</p>
+                      <p className="flex items-center gap-1.5 truncate font-bold">
+                        {a.applicant.displayName}
+                        {a.isSuperLike && (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-[0.6875rem] font-extrabold text-sky-800">
+                            <Star className="size-3 fill-current" aria-hidden /> Super Like
+                          </span>
+                        )}
+                      </p>
                       <p className="truncate text-[0.8125rem] text-ink-600">
                         {a.applicant.city ?? "Miasto nieznane"}
                       </p>

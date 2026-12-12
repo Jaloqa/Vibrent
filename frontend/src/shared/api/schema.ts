@@ -180,7 +180,7 @@ export interface paths {
         put?: never;
         /**
          * Like or dislike an event card
-         * @description A like creates a pending application.
+         * @description A like or a super like creates a pending application. Super likes are listed first to the organizer.
          */
         post: operations["swipeEvent"];
         delete?: never;
@@ -712,6 +712,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/me/super-likes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Super likes left in the last 24 hours */
+        get: operations["getSuperLikes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/me/avatar": {
         parameters: {
             query?: never;
@@ -926,8 +943,20 @@ export interface components {
             /** @description Null on the last page */
             nextCursor?: string | null;
         };
-        /** @enum {string} */
-        SwipeDecision: "Like" | "Dislike";
+        /**
+         * @description A like and a super like both apply; super likes are limited to three in any 24 hours.
+         * @enum {string}
+         */
+        SwipeDecision: "Like" | "Dislike" | "SuperLike";
+        SuperLikes: {
+            limit: number;
+            remaining: number;
+            /**
+             * Format: date-time
+             * @description When the next super like becomes available; null while some are left
+             */
+            nextAvailableAt?: string | null;
+        };
         SwipeRequest: {
             decision: components["schemas"]["SwipeDecision"];
         };
@@ -937,7 +966,7 @@ export interface components {
             decision: components["schemas"]["SwipeDecision"];
             /**
              * Format: uuid
-             * @description Id of the pending application created by a like
+             * @description Id of the pending application created by a like or a super like
              */
             applicationId?: string | null;
         };
@@ -959,6 +988,7 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             decidedAt?: string | null;
+            isSuperLike: boolean;
             applicant: components["schemas"]["Applicant"];
         };
         EventApplicationPage: {
@@ -975,6 +1005,7 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             decidedAt?: string | null;
+            isSuperLike: boolean;
             /** Format: uuid */
             eventId: string;
             eventTitle: string;
@@ -1668,7 +1699,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["EventNotFound"];
-            /** @description `Swipe.AlreadySwiped`, `Event.NoFreeSeats`, `Event.Cancelled` or `Event.Finished` */
+            /** @description `Swipe.AlreadySwiped`, `Swipe.SuperLikeLimitReached`, `Event.NoFreeSeats`, `Event.Cancelled` or `Event.Finished` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2704,6 +2735,27 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    getSuperLikes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The daily pool */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuperLikes"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
         };
     };
     changeMyAvatar: {

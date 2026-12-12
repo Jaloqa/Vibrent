@@ -19,5 +19,8 @@ internal sealed class SwipeConfiguration : IEntityTypeConfiguration<Swipe>
         builder.HasOne<Event>().WithMany().HasForeignKey(swipe => swipe.EventId).OnDelete(DeleteBehavior.Cascade);
 
         builder.HasIndex(swipe => new { swipe.UserId, swipe.EventId }).IsUnique();
+        builder.HasIndex(swipe => new { swipe.UserId, swipe.CreatedAt })
+            .HasDatabaseName("IX_Swipes_SuperLikes")
+            .HasFilter("\"Decision\" = 'SuperLike'");
     }
 }

@@ -28,6 +28,7 @@ internal sealed class ListMyApplicationsHandler(AppDbContext dbContext, TimeProv
                     application.Status,
                     application.CreatedAt,
                     application.DecidedAt,
+                    application.IsSuperLike,
                     @event.Id,
                     @event.Title,
                     @event.StartsAt,

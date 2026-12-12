@@ -20,6 +20,29 @@ public sealed class EventApplicationTests
     }
 
     [Fact]
+    public void Should_MarkApplicationAsSuperLike_When_UserSuperLikesEvent()
+    {
+        var @event = CreateEvent();
+        var superLike = @event.RecordSwipe(Guid.CreateVersion7(), SwipeDecision.SuperLike, Now).Value;
+
+        var application = EventApplication.FromLike(superLike, Now);
+
+        application.IsSuperLike.ShouldBeTrue();
+        application.Status.ShouldBe(ApplicationStatus.Pending);
+    }
+
+    [Fact]
+    public void Should_RejectSuperLike_When_EventHasNoFreeSeats()
+    {
+        var @event = CreateEvent(capacity: 1);
+        CreatePendingApplication(@event).Accept(@event, Now).IsSuccess.ShouldBeTrue();
+
+        var superLike = @event.RecordSwipe(Guid.CreateVersion7(), SwipeDecision.SuperLike, Now);
+
+        superLike.Error.ShouldBe(EventErrors.NoFreeSeats);
+    }
+
+    [Fact]
     public void Should_Throw_When_CreatingApplicationFromDislike()
     {
         var @event = CreateEvent();
