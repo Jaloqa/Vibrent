@@ -10,6 +10,10 @@ describe("shouldRestoreCard", () => {
     expect(shouldRestoreCard(problem(500))).toBe(true);
   });
 
+  it("Should_Restore_When_SuperLikesAreUsedUp", () => {
+    expect(shouldRestoreCard(problem(409, "Swipe.SuperLikeLimitReached"))).toBe(true);
+  });
+
   it("Should_Drop_When_EventCannotBeSwipedAnymore", () => {
     for (const code of [
       "Event.Cancelled",

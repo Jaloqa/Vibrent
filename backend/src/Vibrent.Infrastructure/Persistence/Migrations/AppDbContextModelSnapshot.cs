@@ -38,6 +38,9 @@ namespace Vibrent.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("EventId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("IsSuperLike")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -410,6 +413,10 @@ namespace Vibrent.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("EventId");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("IX_Swipes_SuperLikes")
+                        .HasFilter("\"Decision\" = 'SuperLike'");
 
                     b.HasIndex("UserId", "EventId")
                         .IsUnique();

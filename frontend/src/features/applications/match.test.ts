@@ -7,6 +7,7 @@ const app = (id: string, status: Schemas["ApplicationStatus"]): Schemas["MyAppli
   status,
   createdAt: "2026-12-01T10:00:00Z",
   decidedAt: status === "Pending" ? null : "2026-12-01T11:00:00Z",
+  isSuperLike: false,
   eventId: `e-${id}`,
   eventTitle: `Event ${id}`,
   eventStartsAt: "2026-12-10T18:00:00Z",

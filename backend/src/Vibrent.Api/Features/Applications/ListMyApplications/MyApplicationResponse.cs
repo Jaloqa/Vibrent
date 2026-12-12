@@ -8,6 +8,7 @@ public sealed record MyApplicationResponse(
     ApplicationStatus Status,
     DateTimeOffset CreatedAt,
     DateTimeOffset? DecidedAt,
+    bool IsSuperLike,
     Guid EventId,
     string EventTitle,
     DateTimeOffset EventStartsAt,

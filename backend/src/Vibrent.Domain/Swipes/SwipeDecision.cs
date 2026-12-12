@@ -4,4 +4,5 @@ public enum SwipeDecision
 {
     Like,
     Dislike,
+    SuperLike,
 }

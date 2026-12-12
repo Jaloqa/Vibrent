@@ -38,12 +38,13 @@ internal sealed class ListEventApplicationsHandler(AppDbContext dbContext)
 
         return await (from application in applications
                       join applicant in dbContext.Users on application.UserId equals applicant.Id
-                      orderby application.CreatedAt, application.Id
+                      orderby application.IsSuperLike descending, application.CreatedAt, application.Id
                       select new EventApplicationResponse(
                           application.Id,
                           application.Status,
                           application.CreatedAt,
                           application.DecidedAt,
+                          application.IsSuperLike,
                           new ApplicantResponse(
                               applicant.Id,
                               applicant.DisplayName,

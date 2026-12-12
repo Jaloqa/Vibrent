@@ -77,10 +77,15 @@ export async function createEventViaApi(
   return (await response.json()) as CreatedEvent;
 }
 
-export async function likeViaApi(request: APIRequestContext, token: string, eventId: string) {
+export async function likeViaApi(
+  request: APIRequestContext,
+  token: string,
+  eventId: string,
+  decision: "Like" | "SuperLike" = "Like",
+) {
   const response = await request.post(`${API_URL}/events/${eventId}/swipe`, {
     headers: auth(token),
-    data: { decision: "Like" },
+    data: { decision },
   });
   expect(response.ok()).toBeTruthy();
   return (await response.json()) as { applicationId: string };

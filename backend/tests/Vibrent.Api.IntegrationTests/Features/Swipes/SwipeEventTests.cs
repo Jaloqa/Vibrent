@@ -115,7 +115,7 @@ public sealed class SwipeEventTests(ApiFactory factory)
         var eventId = await CreateEventAsync();
         using var participant = await SignedInClientAsync();
 
-        using var response = await participant.PostAsJsonAsync($"/events/{eventId}/swipe", new { decision = "SuperLike" });
+        using var response = await participant.PostAsJsonAsync($"/events/{eventId}/swipe", new { decision = "Love" });
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }

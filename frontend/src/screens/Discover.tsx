@@ -11,7 +11,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { LocationSheet, RefreshLocationButton } from "../components/Location";
 import { useUnread } from "../components/Shell";
-import { SwipeDeck } from "../components/SwipeDeck";
+import { SwipeDeck, type SwipeDirection } from "../components/SwipeDeck";
 import {
   Button,
   Chip,
@@ -27,6 +27,7 @@ import {
 import { useMyApplications } from "../features/applications/api";
 import { categoryStyle } from "../features/categories/categories";
 import { useCategories } from "../features/categories/useCategories";
+import { useSuperLikes } from "../features/feed/api";
 import { useFeed } from "../features/feed/useFeed";
 import { hasGps } from "../features/location/gps";
 import { navigate } from "../lib/router";
@@ -80,8 +81,7 @@ export function Discover() {
   useEffect(() => writePrefs(me.id, prefs), [me.id, prefs]);
 
   const position = useMemo(
-    () =>
-      hasGps(me.location) ? { lat: me.location.lat!, lng: me.location.lng! } : undefined,
+    () => (hasGps(me.location) ? { lat: me.location.lat!, lng: me.location.lng! } : undefined),
     [me.location],
   );
   const filters = useMemo(
@@ -95,15 +95,23 @@ export function Discover() {
   const feed = useFeed(filters);
   const radiusLabel = prefs.radiusKm ? `${prefs.radiusKm} km` : "Bez limitu";
 
-  const handleSwipe = (dir: "left" | "right", card: (typeof feed.cards)[number]) => {
-    feed.swipe(card, dir === "right" ? "Like" : "Dislike").then(
+  const superLikes = useSuperLikes(me.id);
+
+  const handleSwipe = (dir: SwipeDirection, card: (typeof feed.cards)[number]) => {
+    const decision = dir === "up" ? "SuperLike" : dir === "right" ? "Like" : "Dislike";
+    feed.swipe(card, decision).then(
       () =>
-        dir === "right"
-          ? toast("Zgłoszenie wysłane. Czekamy na decyzję organizatora.", {
+        decision === "SuperLike"
+          ? toast("Super Like wysłany!", {
               tone: "success",
-              sub: "Status znajdziesz w zakładce Spotkania.",
+              sub: "Organizator zobaczy Twoje zgłoszenie na początku listy.",
             })
-          : toast("Pominięto wydarzenie", { sub: card.title }),
+          : decision === "Like"
+            ? toast("Zgłoszenie wysłane. Czekamy na decyzję organizatora.", {
+                tone: "success",
+                sub: "Status znajdziesz w zakładce Spotkania.",
+              })
+            : toast("Pominięto wydarzenie", { sub: card.title }),
       (error: unknown) => {
         if (error instanceof ApiError && error.code === "Swipe.AlreadySwiped") return;
         toast(problemMessage(error), { tone: "error" });
@@ -205,6 +213,7 @@ export function Discover() {
         cards={feed.cards}
         onOpen={(card) => navigate(`/app/meeting/${card.id}`)}
         onSwipe={handleSwipe}
+        superLikesLeft={superLikes.data?.remaining}
       />
     );
   } else {
@@ -299,9 +308,7 @@ export function Discover() {
       </aside>
 
       <Sheet open={radiusOpen} onClose={() => setRadiusOpen(false)} title="Odległość">
-        <p className="text-[0.8125rem] text-ink-600">
-          Liczymy od Twojej bieżącej pozycji.
-        </p>
+        <p className="text-[0.8125rem] text-ink-600">Liczymy od Twojej bieżącej pozycji.</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {RADIUS_OPTIONS.map((r) => (
             <Chip

@@ -22,13 +22,15 @@ public sealed class EventApplication
 
     public DateTimeOffset? DecidedAt { get; private set; }
 
+    public bool IsSuperLike { get; private set; }
+
     public static EventApplication FromLike(Swipe swipe, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(swipe);
 
-        if (swipe.Decision != SwipeDecision.Like)
+        if (!swipe.IsPositive)
         {
-            throw new ArgumentException("Only a like creates an application.", nameof(swipe));
+            throw new ArgumentException("Only a like or a super like creates an application.", nameof(swipe));
         }
 
         return new EventApplication
@@ -38,6 +40,7 @@ public sealed class EventApplication
             EventId = swipe.EventId,
             Status = ApplicationStatus.Pending,
             CreatedAt = now,
+            IsSuperLike = swipe.Decision == SwipeDecision.SuperLike,
         };
     }
 

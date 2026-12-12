@@ -31,6 +31,13 @@ internal sealed class SwipeEventHandler(AppDbContext dbContext, TimeProvider tim
         }
 
         var now = timeProvider.GetUtcNow();
+        if (command.Decision == SwipeDecision.SuperLike
+            && await dbContext.Swipes.CountSuperLikesSinceAsync(command.UserId, SuperLikePool.WindowStart(now), cancellationToken)
+                >= SuperLikePool.DailyLimit)
+        {
+            return SwipeErrors.SuperLikeLimitReached;
+        }
+
         var swipe = @event.RecordSwipe(command.UserId, command.Decision, now);
         if (swipe.IsFailure)
         {
@@ -40,7 +47,7 @@ internal sealed class SwipeEventHandler(AppDbContext dbContext, TimeProvider tim
         dbContext.Swipes.Add(swipe.Value);
 
         EventApplication? application = null;
-        if (command.Decision == SwipeDecision.Like)
+        if (swipe.Value.IsPositive)
         {
             application = EventApplication.FromLike(swipe.Value, now);
             dbContext.Applications.Add(application);

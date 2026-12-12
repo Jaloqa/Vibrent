@@ -37,6 +37,8 @@ const CODE_MESSAGES: Record<string, string> = {
   "Media.UnsupportedImage":
     "Nieobsługiwany format zdjęcia. Wybierz plik JPEG, PNG lub WebP do 5 MB.",
   "Swipe.AlreadySwiped": "To wydarzenie zostało już ocenione.",
+  "Swipe.SuperLikeLimitReached":
+    "Dzisiejsze Super Like zostały wykorzystane. Kolejne będą dostępne jutro.",
   "User.CannotBlockAdmin": "Nie można zablokować administratora.",
   "User.CannotBlockSelf": "Nie możesz zablokować samego siebie.",
   "User.NotFound": "Nie znaleziono użytkownika.",

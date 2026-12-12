@@ -172,7 +172,7 @@ public sealed class Event
             return EventErrors.Finished;
         }
 
-        if (decision == SwipeDecision.Like && FreeSeats == 0)
+        if (decision != SwipeDecision.Dislike && FreeSeats == 0)
         {
             return EventErrors.NoFreeSeats;
         }
