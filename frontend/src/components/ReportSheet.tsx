@@ -1,110 +1,71 @@
 import { ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { ReportKind } from "../data/types";
-import { uid, useStore } from "../store";
-import { Button, cx, DemoBadge, Field, Notice, Sheet, TextArea, useToast } from "./ui";
+import { createReport, type ReportTarget } from "../features/moderation/api";
+import { REASON_LABELS, reasonsFor } from "../features/moderation/reasons";
+import { ApiError, type Schemas } from "../shared/api/client";
+import { problemMessage } from "../shared/api/problems";
+import { Button, cx, Field, Notice, Sheet, TextArea, useToast } from "./ui";
 
-const REASONS: Record<ReportKind, string[]> = {
-  no_show: [
-    "Druga osoba nie pojawiła się na miejscu",
-    "Druga osoba odwołała w ostatniej chwili poza aplikacją",
-    "Nie udało nam się odnaleźć na miejscu",
-  ],
-  abuse: [
-    "Obraźliwe lub nękające wiadomości",
-    "Treści seksualne lub niechciane propozycje",
-    "Spam, reklama lub wyłudzenie",
-    "Prośba o dane kontaktowe lub pieniądze",
-    "Inne",
-  ],
-  meeting: [
-    "Propozycja wymaga wcześniejszej rezerwacji lub biletu",
-    "Opis wprowadza w błąd",
-    "Nieodpowiednie lub niebezpieczne miejsce",
-    "Spam lub reklama",
-    "Inne",
-  ],
-  user: [
-    "Fałszywy profil",
-    "Nieodpowiednie zdjęcie lub opis",
-    "Podejrzenie, że osoba jest niepełnoletnia",
-    "Inne",
-  ],
-};
-
-const TITLES: Record<ReportKind, string> = {
-  no_show: "Zgłoś nieobecność",
-  abuse: "Zgłoś nadużycie",
-  meeting: "Zgłoś wydarzenie",
-  user: "Zgłoś profil",
-};
+const MAX_DETAILS = 1000;
 
 export function ReportSheet({
   open,
   onClose,
-  kind,
-  meetingId,
-  targetId,
+  target,
   onDone,
 }: {
   open: boolean;
   onClose: () => void;
-  kind: ReportKind;
-  meetingId?: string;
-  targetId?: string;
+  target: ReportTarget;
   onDone?: () => void;
 }) {
-  const { state, dispatch } = useStore();
   const toast = useToast();
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState<Schemas["ReportReason"]>();
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const [already, setAlready] = useState(false);
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (open) {
-      setReason("");
+      setReason(undefined);
       setNote("");
       setError("");
+      setAlready(false);
     }
   }, [open]);
-  const already = state.reports.find(
-    (r) =>
-      r.reporterId === state.currentUserId &&
-      r.kind === kind &&
-      r.meetingId === meetingId &&
-      r.targetId === targetId,
-  );
 
-  const submit = () => {
+  const submit = async () => {
     if (!reason) return setError("Wybierz powód zgłoszenia");
-    dispatch({
-      type: "report",
-      kind,
-      meetingId,
-      targetId,
-      reason: note ? `${reason} – ${note}` : reason,
-      id: uid("rep"),
-    });
-    toast("Zgłoszenie zapisane (demo)", {
-      tone: "success",
-      sub: "Zgłoszenia są funkcją demonstracyjną i nie trafiają na serwer.",
-    });
-    onClose();
-    onDone?.();
+    setBusy(true);
+    try {
+      await createReport(target, reason, note.trim() || null);
+      toast("Zgłoszenie wysłane", {
+        tone: "success",
+        sub: "Moderatorzy sprawdzą je możliwie szybko.",
+      });
+      onClose();
+      onDone?.();
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "Report.AlreadyReported") setAlready(true);
+      else setError(problemMessage(err));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <Sheet
       open={open}
       onClose={onClose}
-      title={TITLES[kind]}
+      title={"userId" in target ? "Zgłoś profil" : "Zgłoś wydarzenie"}
       footer={
         already ? (
           <Button block variant="secondary" onClick={onClose}>
             Zamknij
           </Button>
         ) : (
-          <Button block variant={kind === "no_show" ? "dark" : "primary"} onClick={submit}>
-            Wyślij zgłoszenie
+          <Button block onClick={() => void submit()} disabled={busy}>
+            {busy ? "Wysyłanie…" : "Wyślij zgłoszenie"}
           </Button>
         )
       }
@@ -115,26 +76,18 @@ export function ReportSheet({
           title="Już to zgłoszono"
           icon={<ShieldCheck className="size-[1.125rem]" />}
         >
-          Twoje zgłoszenie jest w weryfikacji. Aby ograniczyć nadużycia, w jednej sprawie można
-          wysłać tylko jedno zgłoszenie.
+          Twoje zgłoszenie jest w weryfikacji. Aby ograniczyć nadużycia, w jednej sprawie można mieć
+          tylko jedno otwarte zgłoszenie.
         </Notice>
       ) : (
         <div className="flex flex-col gap-5">
-          <DemoBadge>Zgłoszenia są funkcją demonstracyjną – nie trafiają na serwer</DemoBadge>
-          {kind === "no_show" ? (
-            <Notice tone="info" title="Zgłoszenie nie oznacza automatycznej kary">
-              Każde zgłoszenie trafia do weryfikacji. Bierzemy pod uwagę błędy GPS, awarie telefonu
-              i sytuacje losowe. Sam brak danych lokalizacji nie jest dowodem nieobecności.
-            </Notice>
-          ) : (
-            <p className="text-sm text-ink-600">
-              Zgłoszenie jest poufne – druga osoba nie dowie się, kto je wysłał.
-            </p>
-          )}
+          <p className="text-sm text-ink-600">
+            Zgłoszenie jest poufne – druga osoba nie dowie się, kto je wysłał.
+          </p>
           <fieldset>
             <legend className="mb-2 text-sm font-bold">Powód</legend>
             <div className="flex flex-col gap-2" role="radiogroup">
-              {REASONS[kind].map((r) => (
+              {reasonsFor(target).map((r) => (
                 <label
                   key={r}
                   className={cx(
@@ -152,7 +105,7 @@ export function ReportSheet({
                     onChange={() => (setReason(r), setError(""))}
                     className="size-5 accent-brand-600"
                   />
-                  <span className="text-[0.9375rem] font-semibold">{r}</span>
+                  <span className="text-[0.9375rem] font-semibold">{REASON_LABELS[r]}</span>
                 </label>
               ))}
             </div>
@@ -160,13 +113,13 @@ export function ReportSheet({
           <Field
             id="report-note"
             label="Dodatkowe informacje (opcjonalnie)"
-            counter={`${note.length}/300`}
+            counter={`${note.length}/${MAX_DETAILS}`}
             error={error}
           >
             <TextArea
               id="report-note"
               value={note}
-              maxLength={300}
+              maxLength={MAX_DETAILS}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Opisz krótko, co się stało"
             />

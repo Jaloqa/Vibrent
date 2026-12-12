@@ -15,11 +15,7 @@ import {
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { INTERESTS, STYLE_GROUPS, STYLES } from "../data/catalog";
-import {
-  getUserProfile,
-  saveAvatar,
-  updateProfile,
-} from "../features/profile/api";
+import { getUserProfile, saveAvatar, updateProfile } from "../features/profile/api";
 import {
   MAX_FAVORITE_CATEGORIES,
   MAX_HOBBIES,
@@ -35,7 +31,8 @@ import {
 } from "../features/profile/view";
 import { useCategories } from "../features/categories/useCategories";
 import { categoryStyle } from "../features/categories/categories";
-import { useQuery } from "../shared/api/useQuery";
+import { invalidate, useQuery } from "../shared/api/useQuery";
+import { blockUser, listBlocks, unblockUser } from "../features/moderation/api";
 import { ChangePasswordForm } from "../features/profile/ChangePasswordForm";
 import { IMAGE_TOO_LARGE, isImageTooLarge } from "../shared/api/images";
 import { mediaUrl } from "../shared/api/media";
@@ -47,7 +44,6 @@ import {
   Button,
   Chip,
   cx,
-  DemoBadge,
   EmptyState,
   Field,
   Modal,
@@ -58,7 +54,7 @@ import {
   useToast,
 } from "../components/ui";
 import { goBack, navigate, Redirect } from "../lib/router";
-import { useMe, useStore } from "../store";
+import { useMe } from "../store";
 import { LocationSheet, fmtUpdated } from "../components/Location";
 import { useAuth } from "../features/auth/AuthProvider";
 
@@ -201,6 +197,7 @@ export function OwnProfile() {
   const toast = useToast();
   const [locOpen, setLocOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [blocksOpen, setBlocksOpen] = useState(false);
   return (
     <Page className="pt-5 lg:pt-10">
       <div className="flex justify-end gap-2">
@@ -251,6 +248,14 @@ export function OwnProfile() {
           )}
           <button
             type="button"
+            onClick={() => setBlocksOpen(true)}
+            className="flex min-h-16 w-full items-center gap-3 px-5 text-left hover:bg-paper"
+          >
+            <Ban className="size-5 text-brand-600" aria-hidden />
+            <span className="flex-1 font-bold">Zablokowani użytkownicy</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setPasswordOpen(true)}
             className="flex min-h-16 w-full items-center gap-3 px-5 text-left hover:bg-paper"
           >
@@ -270,6 +275,9 @@ export function OwnProfile() {
         </div>
       </section>
       <LocationSheet open={locOpen} onClose={() => setLocOpen(false)} />
+      <Modal open={blocksOpen} onClose={() => setBlocksOpen(false)} title="Zablokowani użytkownicy">
+        {blocksOpen && <BlockedUsers />}
+      </Modal>
       <Modal open={passwordOpen} onClose={() => setPasswordOpen(false)} title="Zmień hasło">
         <ChangePasswordForm
           onDone={() => {
@@ -283,12 +291,12 @@ export function OwnProfile() {
 }
 
 export function UserProfile({ id }: { id: string }) {
-  const { state, dispatch } = useStore();
   const { profile } = useAuth();
   const toast = useToast();
   const { data, loading, error } = useQuery(`user:${id}`, () => getUserProfile(id));
   const [report, setReport] = useState(false);
   const [block, setBlock] = useState(false);
+  const [blocking, setBlocking] = useState(false);
   if (profile?.id === id) return <Redirect to={"/app/profile"} />;
   if (!data) {
     if (loading) return <ProfileLoading />;
@@ -299,14 +307,25 @@ export function UserProfile({ id }: { id: string }) {
     );
   }
   const u = userProfileView(data);
-  const blocked = profile ? (state.blocked[profile.id] ?? []).includes(u.id) : false;
+  const confirmBlock = async () => {
+    setBlocking(true);
+    try {
+      await blockUser(u.id);
+      invalidate("feed");
+      invalidate("applications");
+      setBlock(false);
+      toast(`Zablokowano: ${u.name}`, { tone: "success" });
+      goBack("/app");
+    } catch (err) {
+      toast(problemMessage(err), { tone: "error" });
+    } finally {
+      setBlocking(false);
+    }
+  };
   return (
     <>
       <TopBar title={u.name} sub="Profil publiczny" />
       <Page className="pt-6">
-        <DemoBadge className="mb-4">
-          Profil demonstracyjny – zgłoszenia i blokady działają tylko w tej przeglądarce
-        </DemoBadge>
         <ProfileBody user={u} viewerInterests={profile?.interests ?? []} />
         <div className="mt-6 flex flex-wrap gap-2">
           <Button
@@ -321,31 +340,21 @@ export function UserProfile({ id }: { id: string }) {
             size="sm"
             variant="destructive"
             icon={<Ban className="size-4" />}
-            disabled={blocked}
             onClick={() => setBlock(true)}
           >
-            {blocked ? "Zablokowano" : "Zablokuj"}
+            Zablokuj
           </Button>
         </div>
       </Page>
-      <ReportSheet open={report} onClose={() => setReport(false)} kind="user" targetId={u.id} />
+      <ReportSheet open={report} onClose={() => setReport(false)} target={{ userId: u.id }} />
       <Modal
         open={block}
         onClose={() => setBlock(false)}
         title={`Zablokować: ${u.name}?`}
         actions={
           <>
-            <Button
-              block
-              variant="dark"
-              onClick={() => {
-                dispatch({ type: "block", targetId: u.id });
-                setBlock(false);
-                toast(`Zablokowano: ${u.name}`);
-                goBack("/app");
-              }}
-            >
-              Zablokuj
+            <Button block variant="dark" disabled={blocking} onClick={() => void confirmBlock()}>
+              {blocking ? "Blokowanie…" : "Zablokuj"}
             </Button>
             <Button block variant="ghost" onClick={() => setBlock(false)}>
               Anuluj
@@ -353,7 +362,9 @@ export function UserProfile({ id }: { id: string }) {
           </>
         }
       >
-        Nie zobaczycie nawzajem swoich propozycji. Wspólne aktywne spotkania zostaną anulowane.
+        Nie zobaczycie nawzajem swoich profili, a wydarzenia tej osoby znikną z Twojego feedu. Wasze
+        oczekujące i zaakceptowane zgłoszenia zostaną wycofane. Blokadę możesz zdjąć w ustawieniach
+        profilu.
       </Modal>
     </>
   );
@@ -639,6 +650,50 @@ export function ProfileEdit() {
         </div>
       </div>
     </div>
+  );
+}
+
+function BlockedUsers() {
+  const toast = useToast();
+  const { data, loading, error, reload } = useQuery("blocks", () => listBlocks());
+  const [busy, setBusy] = useState<string>();
+  const unblock = async (userId: string, name: string) => {
+    setBusy(userId);
+    try {
+      await unblockUser(userId);
+      toast(`Odblokowano: ${name}`, { tone: "success" });
+      invalidate("feed");
+      reload();
+    } catch (err) {
+      toast(problemMessage(err), { tone: "error" });
+    } finally {
+      setBusy(undefined);
+    }
+  };
+  if (!data)
+    return (
+      <p className="text-sm text-ink-600" role="status">
+        {loading ? "Ładowanie…" : problemMessage(error)}
+      </p>
+    );
+  if (!data.items.length) return <p className="text-sm text-ink-600">Nie blokujesz nikogo.</p>;
+  return (
+    <ul className="flex flex-col divide-y divide-ink-100">
+      {data.items.map((b) => (
+        <li key={b.userId} className="flex items-center gap-3 py-2.5">
+          <Avatar src={mediaUrl(b.avatarUrl) ?? ""} alt="" size={40} />
+          <span className="flex-1 font-bold">{b.displayName}</span>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={busy === b.userId}
+            onClick={() => void unblock(b.userId, b.displayName)}
+          >
+            Odblokuj
+          </Button>
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -137,16 +137,3 @@ export interface Message {
   at: number;
   failed?: boolean;
 }
-
-export type ReportKind = "no_show" | "abuse" | "meeting" | "user";
-
-export interface Report {
-  id: string;
-  kind: ReportKind;
-  meetingId?: string;
-  reporterId: string;
-  targetId?: string;
-  reason: string;
-  at: number;
-  status: "under_review";
-}

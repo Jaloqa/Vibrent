@@ -26,6 +26,8 @@ tags:
   - name: Feed
   - name: Swipes
   - name: Applications
+  - name: Blocks
+  - name: Reports
   - name: Media
   - name: Admin
     description: >
@@ -549,6 +551,166 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+
+  /users/me/blocks:
+    get:
+      tags: [Blocks]
+      operationId: listMyBlocks
+      summary: List users the signed-in user has blocked
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Blocked users from the most recent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlockedUserPage'
+        '400':
+          $ref: '#/components/responses/ValidationProblem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /users/me/blocks/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    put:
+      tags: [Blocks]
+      operationId: addUserBlock
+      summary: Block a user
+      description: >-
+        Idempotent. Blocked users no longer see each other's profiles and the organizer's events disappear from the
+        other user's feed. Pending and accepted applications between the two users are withdrawn, freeing seats.
+      responses:
+        '204':
+          description: User blocked
+        '400':
+          description: '`User.CannotBlockSelf`'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+    delete:
+      tags: [Blocks]
+      operationId: removeUserBlock
+      summary: Unblock a user
+      description: Idempotent. Withdrawn applications stay withdrawn.
+      responses:
+        '204':
+          description: User unblocked
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /reports:
+    post:
+      tags: [Reports]
+      operationId: createReport
+      summary: Report a user or an event to the moderators
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReportRequest'
+      responses:
+        '201':
+          description: Report created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedReport'
+        '400':
+          description: Invalid data or `Report.CannotReportSelf`
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: '`User.NotFound` or `Event.NotFound`'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: '`Report.AlreadyReported`: the same reporter has an open report about this target'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /admin/reports:
+    get:
+      tags: [Admin]
+      operationId: listReports
+      summary: List reports for moderation
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ReportStatus'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Open reports first, then the newest
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReportPage'
+        '400':
+          $ref: '#/components/responses/ValidationProblem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /admin/reports/{reportId}/close:
+    parameters:
+      - name: reportId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [Admin]
+      operationId: closeReport
+      summary: Close a report as resolved or dismissed
+      description: Blocking the account or cancelling the event are separate admin actions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CloseReportRequest'
+      responses:
+        '204':
+          description: Report closed
+        '400':
+          $ref: '#/components/responses/ValidationProblem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: '`Report.NotFound`'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: '`Report.AlreadyClosed`'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /admin/events/{eventId}/cancel:
     parameters:
@@ -1461,6 +1623,141 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AdminUser'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        totalCount:
+          type: integer
+
+    BlockedUser:
+      type: object
+      required: [userId, displayName, blockedAt]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        avatarUrl:
+          type: [string, 'null']
+        blockedAt:
+          type: string
+          format: date-time
+
+    BlockedUserPage:
+      type: object
+      required: [items, page, pageSize, totalCount]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BlockedUser'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        totalCount:
+          type: integer
+
+    ReportReason:
+      type: string
+      enum: [Spam, Harassment, InappropriateContent, FakeProfile, NoShow, Scam, Other]
+
+    ReportStatus:
+      type: string
+      enum: [Open, Resolved, Dismissed]
+
+    CreateReportRequest:
+      type: object
+      required: [reason]
+      description: Exactly one of `targetUserId` and `targetEventId`.
+      properties:
+        targetUserId:
+          type: [string, 'null']
+          format: uuid
+        targetEventId:
+          type: [string, 'null']
+          format: uuid
+        reason:
+          $ref: '#/components/schemas/ReportReason'
+        details:
+          type: [string, 'null']
+          maxLength: 1000
+
+    CreatedReport:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+          format: uuid
+
+    CloseReportRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [Resolved, Dismissed]
+        resolution:
+          type: [string, 'null']
+          maxLength: 1000
+
+    AdminReport:
+      type: object
+      required: [id, reason, status, createdAt, reporterId, reporterName, openReportsAboutTarget]
+      properties:
+        id:
+          type: string
+          format: uuid
+        reason:
+          $ref: '#/components/schemas/ReportReason'
+        details:
+          type: [string, 'null']
+        status:
+          $ref: '#/components/schemas/ReportStatus'
+        createdAt:
+          type: string
+          format: date-time
+        reporterId:
+          type: string
+          format: uuid
+        reporterName:
+          type: string
+        targetUserId:
+          type: [string, 'null']
+          format: uuid
+        targetUserName:
+          type: [string, 'null']
+        targetUserBlocked:
+          type: [boolean, 'null']
+        targetEventId:
+          type: [string, 'null']
+          format: uuid
+        targetEventTitle:
+          type: [string, 'null']
+        targetEventStatus:
+          oneOf:
+            - $ref: '#/components/schemas/EventState'
+            - type: 'null'
+        openReportsAboutTarget:
+          type: integer
+          description: Open reports from all users about the same target
+        closedAt:
+          type: [string, 'null']
+          format: date-time
+        resolution:
+          type: [string, 'null']
+
+    AdminReportPage:
+      type: object
+      required: [items, page, pageSize, totalCount]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminReport'
         page:
           type: integer
         pageSize:

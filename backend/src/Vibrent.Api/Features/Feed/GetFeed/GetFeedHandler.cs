@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Vibrent.Api.Common;
 using Vibrent.Domain.Events;
 using Vibrent.Infrastructure.Persistence;
 
@@ -22,6 +23,7 @@ internal sealed class GetFeedHandler(AppDbContext dbContext, TimeProvider timePr
         var latitude = query.Latitude ?? 0;
         var longitude = query.Longitude ?? 0;
 
+        var blocked = dbContext.BlockedOrBlocking(userId);
         var candidates =
             from @event in dbContext.Events.AsNoTracking()
             join organizer in dbContext.Users on @event.OrganizerId equals organizer.Id
@@ -31,6 +33,7 @@ internal sealed class GetFeedHandler(AppDbContext dbContext, TimeProvider timePr
                 && @event.OrganizerId != userId
                 && @event.AcceptedCount < @event.Capacity
                 && !dbContext.Swipes.Any(swipe => swipe.EventId == @event.Id && swipe.UserId == userId)
+                && !blocked.Contains(@event.OrganizerId)
             select new
             {
                 Event = @event,

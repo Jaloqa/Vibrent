@@ -85,8 +85,7 @@ export function Finished({ id }: { id: string }) {
       <ReportSheet
         open={reportOpen}
         onClose={() => setReportOpen(false)}
-        kind="meeting"
-        meetingId={event.id}
+        target={{ eventId: event.id }}
       />
     </div>
   );

@@ -1,4 +1,4 @@
-import { api, unwrap } from "../../shared/api/client";
+import { api, unwrap, type Schemas } from "../../shared/api/client";
 import { invalidate, useQuery } from "../../shared/api/useQuery";
 
 export function useAdminUsers(enabled: boolean, page: number, search: string, pageSize = 20) {
@@ -29,4 +29,29 @@ export async function cancelEventAsAdmin(eventId: string): Promise<void> {
   await unwrap(api.POST("/admin/events/{eventId}/cancel", { params: { path: { eventId } } }));
   invalidate("events");
   invalidate("applications");
+}
+
+export function useAdminReports(
+  enabled: boolean,
+  page: number,
+  status: Schemas["ReportStatus"] | undefined,
+  pageSize = 20,
+) {
+  return useQuery(enabled ? `admin:reports:${page}:${pageSize}:${status ?? "all"}` : null, () =>
+    unwrap(api.GET("/admin/reports", { params: { query: { page, pageSize, status } } })),
+  );
+}
+
+export async function closeReport(
+  reportId: string,
+  status: Schemas["CloseReportRequest"]["status"],
+  resolution: string | null,
+): Promise<void> {
+  await unwrap(
+    api.POST("/admin/reports/{reportId}/close", {
+      params: { path: { reportId } },
+      body: { status, resolution },
+    }),
+  );
+  invalidate("admin:reports");
 }

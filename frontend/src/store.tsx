@@ -1,15 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
 import { DEMO_MEETINGS, DEMO_USERS, VENUES } from "./data/demo";
-import type {
-  Meeting,
-  Message,
-  Report,
-  ReportKind,
-  TravelMode,
-  User,
-  UserLocation,
-  Venue,
-} from "./data/types";
+import type { Meeting, Message, TravelMode, User, UserLocation, Venue } from "./data/types";
 import { straightDistance } from "./lib/eta";
 
 export interface State {
@@ -18,12 +9,10 @@ export interface State {
   users: User[];
   meetings: Meeting[];
   messages: Message[];
-  reports: Report[];
-  blocked: Record<string, string[]>;
   mapError: boolean;
 }
 
-const STORAGE_KEY = "vibrent-demo-v5";
+const STORAGE_KEY = "vibrent-demo-v6";
 
 export interface AccountSnapshot {
   id: string;
@@ -66,8 +55,6 @@ export const initialState = (): State => ({
   users: structuredClone(DEMO_USERS),
   meetings: structuredClone(DEMO_MEETINGS),
   messages: [],
-  reports: [],
-  blocked: {},
   mapError: false,
 });
 
@@ -79,16 +66,7 @@ export type Action =
   | { type: "set_travel_mode"; mode: TravelMode }
   | { type: "set_map_error"; value: boolean }
   | { type: "reset" }
-  | { type: "chat_message"; eventId: string; text: string; id: string }
-  | {
-      type: "report";
-      kind: ReportKind;
-      meetingId?: string;
-      targetId?: string;
-      reason: string;
-      id: string;
-    }
-  | { type: "block"; targetId: string };
+  | { type: "chat_message"; eventId: string; text: string; id: string };
 
 let counter = 0;
 export const uid = (p: string) => `${p}_${Date.now().toString(36)}${(counter++).toString(36)}`;
@@ -134,32 +112,6 @@ export function reducer(s: State, a: Action): State {
               ...s.messages,
               { id: a.id, meetingId: a.eventId, fromId: me, text: a.text, at: Date.now() },
             ],
-          }
-        : s;
-    case "report":
-      return me
-        ? {
-            ...s,
-            reports: [
-              ...s.reports,
-              {
-                id: a.id,
-                kind: a.kind,
-                meetingId: a.meetingId,
-                reporterId: me,
-                targetId: a.targetId,
-                reason: a.reason,
-                at: Date.now(),
-                status: "under_review",
-              },
-            ],
-          }
-        : s;
-    case "block":
-      return me
-        ? {
-            ...s,
-            blocked: { ...s.blocked, [me]: [...new Set([...(s.blocked[me] ?? []), a.targetId])] },
           }
         : s;
   }

@@ -9,4 +9,7 @@ public static class UserErrors
 
     public static readonly Error CannotBlockAdmin =
         Error.Conflict("User.CannotBlockAdmin", "Administrators cannot be blocked.");
+
+    public static readonly Error CannotBlockSelf =
+        Error.Validation("User.CannotBlockSelf", "You cannot block yourself.");
 }

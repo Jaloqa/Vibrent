@@ -1,6 +1,7 @@
 import {
   Ban,
   CalendarDays,
+  Flag,
   ChevronLeft,
   ChevronRight,
   Search,
@@ -16,6 +17,7 @@ import {
   Modal,
   Skeleton,
   StatusPill,
+  TextArea,
   TextInput,
   useToast,
 } from "../../components/ui";
@@ -25,7 +27,16 @@ import { problemMessage } from "../../shared/api/problems";
 import { useAuth } from "../auth/AuthProvider";
 import { EventStatePill } from "../events/EventState";
 import { formatStartsAt } from "../events/format";
-import { blockUser, cancelEventAsAdmin, unblockUser, useAdminEvents, useAdminUsers } from "./api";
+import {
+  blockUser,
+  cancelEventAsAdmin,
+  closeReport,
+  unblockUser,
+  useAdminEvents,
+  useAdminReports,
+  useAdminUsers,
+} from "./api";
+import { REASON_LABELS, STATUS_LABELS } from "../moderation/reasons";
 
 const PAGE_SIZE = 20;
 const joined = new Intl.DateTimeFormat("pl-PL", {
@@ -34,11 +45,11 @@ const joined = new Intl.DateTimeFormat("pl-PL", {
   year: "numeric",
 });
 
-type Tab = "users" | "events";
+type Tab = "reports" | "users" | "events";
 
 export function AdminScreen() {
   const { profile } = useAuth();
-  const [tab, setTab] = useState<Tab>("users");
+  const [tab, setTab] = useState<Tab>("reports");
 
   if (profile?.role !== "Admin")
     return (
@@ -53,6 +64,9 @@ export function AdminScreen() {
     <Page className="pt-5 lg:pt-10" wide>
       <h1 className="text-3xl font-extrabold lg:text-4xl">Panel administratora</h1>
       <div role="tablist" aria-label="Sekcje panelu" className="mt-4 flex gap-2">
+        <TabButton active={tab === "reports"} onClick={() => setTab("reports")}>
+          <Flag className="size-4" aria-hidden /> Zgłoszenia
+        </TabButton>
         <TabButton active={tab === "users"} onClick={() => setTab("users")}>
           <Users className="size-4" aria-hidden /> Użytkownicy
         </TabButton>
@@ -60,7 +74,13 @@ export function AdminScreen() {
           <CalendarDays className="size-4" aria-hidden /> Wydarzenia
         </TabButton>
       </div>
-      {tab === "users" ? <UsersPanel adminId={profile.id} /> : <EventsPanel />}
+      {tab === "reports" ? (
+        <ReportsPanel />
+      ) : tab === "users" ? (
+        <UsersPanel adminId={profile.id} />
+      ) : (
+        <EventsPanel />
+      )}
     </Page>
   );
 }
@@ -387,6 +407,216 @@ function EventsPanel() {
         }
       >
         {confirm?.title}
+      </Modal>
+    </section>
+  );
+}
+
+type ReportFilter = Schemas["ReportStatus"] | "all";
+
+const REPORT_STATUS_CLS: Record<Schemas["ReportStatus"], string> = {
+  Open: "bg-amber-100 text-amber-900",
+  Resolved: "bg-emerald-100 text-emerald-900",
+  Dismissed: "bg-slate-100 text-slate-800",
+};
+
+function ReportsPanel() {
+  const toast = useToast();
+  const [filter, setFilter] = useState<ReportFilter>("Open");
+  const [page, setPage] = useState(1);
+  const reports = useAdminReports(true, page, filter === "all" ? undefined : filter, PAGE_SIZE);
+  const [closing, setClosing] = useState<{
+    report: Schemas["AdminReport"];
+    status: Schemas["CloseReportRequest"]["status"];
+  } | null>(null);
+  const [resolution, setResolution] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const close = async () => {
+    if (!closing) return;
+    setBusy(true);
+    try {
+      await closeReport(closing.report.id, closing.status, resolution.trim() || null);
+      toast(closing.status === "Resolved" ? "Zgłoszenie rozwiązane" : "Zgłoszenie odrzucone", {
+        tone: "success",
+      });
+      setClosing(null);
+    } catch (error) {
+      toast(problemMessage(error), { tone: "error" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const blockTarget = async (report: Schemas["AdminReport"]) => {
+    if (!report.targetUserId) return;
+    try {
+      await blockUser(report.targetUserId);
+      reports.reload();
+      toast(`Zablokowano konto: ${report.targetUserName}`, { tone: "success" });
+    } catch (error) {
+      toast(problemMessage(error), { tone: "error" });
+    }
+  };
+
+  const cancelTarget = async (report: Schemas["AdminReport"]) => {
+    if (!report.targetEventId) return;
+    try {
+      await cancelEventAsAdmin(report.targetEventId);
+      reports.reload();
+      toast(`Odwołano: ${report.targetEventTitle}`, { tone: "success" });
+    } catch (error) {
+      toast(problemMessage(error), { tone: "error" });
+    }
+  };
+
+  const items = reports.data?.items ?? [];
+
+  return (
+    <section role="tabpanel" aria-label="Zgłoszenia">
+      <p className="mt-4 text-[0.9375rem] text-ink-600">
+        Zgłoszenia użytkowników dotyczące profili i wydarzeń. Zamknięcie zgłoszenia nie blokuje
+        konta ani nie odwołuje wydarzenia – zrób to osobnym przyciskiem.
+      </p>
+      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filtr statusu">
+        {(["Open", "Resolved", "Dismissed", "all"] as ReportFilter[]).map((f) => (
+          <Button
+            key={f}
+            size="sm"
+            variant={filter === f ? "dark" : "secondary"}
+            aria-pressed={filter === f}
+            onClick={() => (setFilter(f), setPage(1))}
+          >
+            {f === "all" ? "Wszystkie" : STATUS_LABELS[f]}
+          </Button>
+        ))}
+      </div>
+      <ListState
+        loading={reports.loading}
+        error={reports.error}
+        empty={!items.length}
+        icon={<Flag className="size-9" />}
+        errorTitle="Nie udało się wczytać zgłoszeń"
+        reload={reports.reload}
+      />
+      {items.length > 0 && (
+        <ul className="mt-5 flex flex-col gap-2" aria-label="Zgłoszenia">
+          {items.map((r) => (
+            <li
+              key={r.id}
+              aria-label={`Zgłoszenie: ${r.targetUserName ?? r.targetEventTitle ?? ""}`}
+              className="flex flex-col gap-3 rounded-3xl bg-white p-4 ring-1 ring-ink-200"
+            >
+              <div className="flex flex-wrap items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold">
+                    {r.targetUserId ? (
+                      <button
+                        type="button"
+                        className="underline-offset-2 hover:underline"
+                        onClick={() => navigate(`/app/user/${r.targetUserId}`)}
+                      >
+                        Profil: {r.targetUserName}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="underline-offset-2 hover:underline"
+                        onClick={() => navigate(`/app/meeting/${r.targetEventId}`)}
+                      >
+                        Wydarzenie: {r.targetEventTitle}
+                      </button>
+                    )}
+                  </p>
+                  <p className="text-[0.8125rem] text-ink-600">
+                    {REASON_LABELS[r.reason]} · zgłasza {r.reporterName} ·{" "}
+                    {joined.format(new Date(r.createdAt))}
+                    {r.openReportsAboutTarget > 1 &&
+                      ` · otwartych zgłoszeń w tej sprawie: ${r.openReportsAboutTarget}`}
+                  </p>
+                  {r.details && (
+                    <p className="mt-2 whitespace-pre-line rounded-2xl bg-paper p-3 text-sm">
+                      {r.details}
+                    </p>
+                  )}
+                  {r.resolution && (
+                    <p className="mt-2 text-[0.8125rem] text-ink-700">Decyzja: {r.resolution}</p>
+                  )}
+                </div>
+                <StatusPill label={STATUS_LABELS[r.status]} cls={REPORT_STATUS_CLS[r.status]} />
+              </div>
+              {r.status === "Open" && (
+                <div className="flex flex-wrap gap-2">
+                  {r.targetUserId && !r.targetUserBlocked && (
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      icon={<Ban className="size-4" />}
+                      onClick={() => void blockTarget(r)}
+                    >
+                      Zablokuj konto
+                    </Button>
+                  )}
+                  {r.targetEventId && r.targetEventStatus === "Active" && (
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      icon={<ShieldAlert className="size-4" />}
+                      onClick={() => void cancelTarget(r)}
+                    >
+                      Odwołaj wydarzenie
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    onClick={() => (
+                      setResolution(""),
+                      setClosing({ report: r, status: "Resolved" })
+                    )}
+                  >
+                    Rozwiąż
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => (
+                      setResolution(""),
+                      setClosing({ report: r, status: "Dismissed" })
+                    )}
+                  >
+                    Odrzuć
+                  </Button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Pager page={page} totalCount={reports.data?.totalCount ?? 0} onChange={setPage} />
+      <Modal
+        open={closing !== null}
+        onClose={() => setClosing(null)}
+        title={closing?.status === "Resolved" ? "Rozwiązać zgłoszenie?" : "Odrzucić zgłoszenie?"}
+        actions={
+          <>
+            <Button block variant="dark" disabled={busy} onClick={() => void close()}>
+              {closing?.status === "Resolved" ? "Rozwiąż" : "Odrzuć"}
+            </Button>
+            <Button block variant="ghost" onClick={() => setClosing(null)}>
+              Anuluj
+            </Button>
+          </>
+        }
+      >
+        <label htmlFor="report-resolution" className="text-sm font-bold">
+          Notatka moderatora (opcjonalnie)
+        </label>
+        <TextArea
+          id="report-resolution"
+          value={resolution}
+          maxLength={1000}
+          onChange={(e) => setResolution(e.target.value)}
+        />
       </Modal>
     </section>
   );

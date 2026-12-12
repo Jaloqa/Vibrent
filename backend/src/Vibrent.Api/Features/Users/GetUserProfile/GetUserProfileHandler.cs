@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Vibrent.Api.Common;
 using Vibrent.Domain.Common;
 using Vibrent.Domain.Users;
 using Vibrent.Infrastructure.Persistence;
@@ -14,7 +15,7 @@ internal sealed class GetUserProfileHandler(AppDbContext dbContext, TimeProvider
         var user = await dbContext.Users
             .AsNoTracking()
             .SingleOrDefaultAsync(candidate => candidate.Id == query.UserId && !candidate.IsBlocked, cancellationToken);
-        if (user is null)
+        if (user is null || await dbContext.AreBlocked(query.ViewerId, query.UserId).AnyAsync(cancellationToken))
         {
             return UserErrors.NotFound;
         }

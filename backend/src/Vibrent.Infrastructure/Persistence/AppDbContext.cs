@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Vibrent.Domain.Applications;
 using Vibrent.Domain.Categories;
 using Vibrent.Domain.Events;
+using Vibrent.Domain.Reports;
 using Vibrent.Domain.Swipes;
 using Vibrent.Domain.Users;
 
@@ -18,6 +19,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Swipe> Swipes => Set<Swipe>();
 
     public DbSet<EventApplication> Applications => Set<EventApplication>();
+
+    public DbSet<Report> Reports => Set<Report>();
+
+    public DbSet<UserBlock> UserBlocks => Set<UserBlock>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
