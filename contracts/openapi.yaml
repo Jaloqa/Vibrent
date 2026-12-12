@@ -30,6 +30,7 @@ tags:
   - name: Reports
   - name: Ratings
   - name: Chat
+  - name: Notifications
   - name: Media
   - name: Admin
     description: >
@@ -457,6 +458,79 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+
+  /notifications:
+    get:
+      tags: [Notifications]
+      operationId: listNotifications
+      summary: List my notifications, newest first
+      description: >-
+        Notifications are also sent by e-mail unless the user turned e-mails off in the profile. Whenever new
+        notifications arrive, the realtime hub (`/hubs/realtime`) sends `NotificationsChanged` to the user.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of notifications
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPage'
+        '400':
+          $ref: '#/components/responses/ValidationProblem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /notifications/unread-count:
+    get:
+      tags: [Notifications]
+      operationId: getUnreadNotificationCount
+      summary: Count my unread notifications
+      responses:
+        '200':
+          description: Number of unread notifications
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCount'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /notifications/{notificationId}/read:
+    parameters:
+      - name: notificationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [Notifications]
+      operationId: markNotificationRead
+      summary: Mark one of my notifications as read
+      responses:
+        '204':
+          description: Marked as read
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: '`Notification.NotFound`'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /notifications/read-all:
+    post:
+      tags: [Notifications]
+      operationId: markAllNotificationsRead
+      summary: Mark all my notifications as read
+      responses:
+        '204':
+          description: All marked as read
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /admin/users:
     get:
@@ -1293,6 +1367,9 @@ components:
           items:
             type: string
             format: uuid
+        emailNotifications:
+          type: [boolean, 'null']
+          description: Send notifications by e-mail. Omitted or null keeps the current value.
 
     ProfileTagsUpdate:
       type: [array, 'null']
@@ -1359,7 +1436,7 @@ components:
 
     Profile:
       type: object
-      required: [id, email, displayName, role, showAge, styles, interests, hobbies, favoriteCategoryIds]
+      required: [id, email, displayName, role, showAge, styles, interests, hobbies, favoriteCategoryIds, emailNotifications]
       properties:
         id:
           type: string
@@ -1399,6 +1476,8 @@ components:
           items:
             type: string
             format: uuid
+        emailNotifications:
+          type: boolean
 
     Category:
       type: object
@@ -2097,6 +2176,64 @@ components:
         pageSize:
           type: integer
         totalCount:
+          type: integer
+
+    NotificationType:
+      type: string
+      enum: [ApplicationReceived, ApplicationAccepted, ApplicationRejected, ApplicationWithdrawn, EventCancelled, EventReminder]
+
+    Notification:
+      type: object
+      required: [id, type, eventId, eventTitle, eventStartsAt, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/NotificationType'
+        eventId:
+          type: string
+          format: uuid
+        eventTitle:
+          type: string
+        eventStartsAt:
+          type: string
+          format: date-time
+        actorId:
+          type: [string, 'null']
+          format: uuid
+          description: The user who caused the notification; null for system notifications such as reminders
+        actorName:
+          type: [string, 'null']
+        actorAvatarUrl:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+        readAt:
+          type: [string, 'null']
+          format: date-time
+
+    NotificationPage:
+      type: object
+      required: [items, page, pageSize, totalCount]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        totalCount:
+          type: integer
+
+    UnreadCount:
+      type: object
+      required: [count]
+      properties:
+        count:
           type: integer
 
     Problem:

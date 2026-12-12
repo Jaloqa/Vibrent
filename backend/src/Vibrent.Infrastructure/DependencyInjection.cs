@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Vibrent.Infrastructure.Authentication;
+using Vibrent.Infrastructure.Email;
 using Vibrent.Infrastructure.Persistence;
 using Vibrent.Infrastructure.Storage;
 
@@ -24,6 +25,7 @@ public static class DependencyInjection
 
         services.AddJwtAuthentication();
         services.AddFileStorage();
+        services.AddEmail();
 
         return services;
     }

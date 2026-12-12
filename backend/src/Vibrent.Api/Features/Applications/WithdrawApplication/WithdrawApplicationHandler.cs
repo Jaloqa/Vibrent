@@ -1,12 +1,15 @@
 using MediatR;
+using Vibrent.Api.Notifications;
 using Microsoft.EntityFrameworkCore;
 using Vibrent.Domain.Applications;
 using Vibrent.Domain.Common;
+using Vibrent.Domain.Notifications;
 using Vibrent.Infrastructure.Persistence;
 
 namespace Vibrent.Api.Features.Applications.WithdrawApplication;
 
-internal sealed class WithdrawApplicationHandler(AppDbContext dbContext) : IRequestHandler<WithdrawApplicationCommand, Result>
+internal sealed class WithdrawApplicationHandler(AppDbContext dbContext, TimeProvider timeProvider, Notifier notifier)
+    : IRequestHandler<WithdrawApplicationCommand, Result>
 {
     public async Task<Result> Handle(WithdrawApplicationCommand command, CancellationToken cancellationToken)
     {
@@ -28,6 +31,8 @@ internal sealed class WithdrawApplicationHandler(AppDbContext dbContext) : IRequ
         {
             return result;
         }
+
+        notifier.Notify(@event.OrganizerId, NotificationType.ApplicationWithdrawn, @event.Id, command.UserId, timeProvider.GetUtcNow());
 
         await dbContext.SaveChangesAsync(cancellationToken);
 

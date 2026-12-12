@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Vibrent.Api.Behaviors;
 using Vibrent.Api.Common;
 using Vibrent.Api.Middleware;
+using Vibrent.Api.Notifications;
 using Vibrent.Domain.Users;
 using Vibrent.Infrastructure.Persistence;
 
@@ -37,6 +38,16 @@ public static class ServiceCollectionExtensions
         services.AddSignalR(options => options.MaximumReceiveMessageSize = 4 * 1024)
             .AddJsonProtocol(options =>
                 options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false)));
+
+        services.AddScoped<AfterCommitActions>();
+        services.AddScoped<Notifier>();
+        services.AddScoped<NotificationEmailDispatcher>();
+        services.AddScoped<EventReminderScheduler>();
+        services.AddOptions<NotificationOptions>()
+            .BindConfiguration(NotificationOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddHostedService<NotificationWorker>();
 
         services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
 

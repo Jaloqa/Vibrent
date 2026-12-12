@@ -45,6 +45,13 @@ services:
       Storage__AccessKey: ${RUSTFS_ACCESS_KEY:?Set RUSTFS_ACCESS_KEY in .env}
       Storage__SecretKey: ${RUSTFS_SECRET_KEY:?Set RUSTFS_SECRET_KEY in .env}
       Storage__CreateBucketOnStartup: "true"
+      Email__Host: ${SMTP_HOST:-mailpit}
+      Email__Port: ${SMTP_PORT:-1025}
+      Email__Security: ${SMTP_SECURITY:-None}
+      Email__Username: ${SMTP_USERNAME:-}
+      Email__Password: ${SMTP_PASSWORD:-}
+      Email__FromAddress: ${SMTP_FROM:-no-reply@vibrent.local}
+      Notifications__AppUrl: ${APP_URL:-http://localhost:3000}
     ports:
       - "${API_PORT:-8080}:8080"
     healthcheck:
@@ -58,6 +65,14 @@ services:
         condition: service_healthy
       rustfs:
         condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  mailpit:
+    image: axllent/mailpit:v1.35
+    ports:
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
 
   web:
     build:

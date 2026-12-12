@@ -15,7 +15,8 @@ public sealed record ProfileResponse(
     IReadOnlyList<string> Styles,
     IReadOnlyList<string> Interests,
     IReadOnlyList<string> Hobbies,
-    IReadOnlyList<Guid> FavoriteCategoryIds)
+    IReadOnlyList<Guid> FavoriteCategoryIds,
+    bool EmailNotifications)
 {
     public static ProfileResponse From(User user)
     {
@@ -34,6 +35,7 @@ public sealed record ProfileResponse(
             user.Styles,
             user.Interests,
             user.Hobbies,
-            user.FavoriteCategoryIds);
+            user.FavoriteCategoryIds,
+            user.EmailNotifications);
     }
 }

@@ -1,15 +1,17 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Vibrent.Api.Common;
+using Vibrent.Api.Notifications;
 using Vibrent.Domain.Applications;
 using Vibrent.Domain.Common;
 using Vibrent.Domain.Events;
+using Vibrent.Domain.Notifications;
 using Vibrent.Domain.Swipes;
 using Vibrent.Infrastructure.Persistence;
 
 namespace Vibrent.Api.Features.Swipes.SwipeEvent;
 
-internal sealed class SwipeEventHandler(AppDbContext dbContext, TimeProvider timeProvider)
+internal sealed class SwipeEventHandler(AppDbContext dbContext, TimeProvider timeProvider, Notifier notifier)
     : IRequestHandler<SwipeEventCommand, Result<SwipeResponse>>
 {
     public async Task<Result<SwipeResponse>> Handle(SwipeEventCommand command, CancellationToken cancellationToken)
@@ -42,6 +44,7 @@ internal sealed class SwipeEventHandler(AppDbContext dbContext, TimeProvider tim
         {
             application = EventApplication.FromLike(swipe.Value, now);
             dbContext.Applications.Add(application);
+            notifier.Notify(@event.OrganizerId, NotificationType.ApplicationReceived, @event.Id, command.UserId, now);
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
