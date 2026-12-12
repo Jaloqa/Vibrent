@@ -16,11 +16,10 @@ import {
 } from "lucide-react";
 import { activityById, img } from "../data/catalog";
 import type { ActivityId } from "../data/types";
-import { MeetingCardFace } from "../components/SwipeDeck";
-import { ActivityIcon, Avatar, Button, cx, Logo } from "../components/ui";
+import { ActivityIcon, Button, cx, Logo } from "../components/ui";
+import { EventCardFace, type EventCardData } from "../features/events/EventCardFace";
 import { navigate } from "../lib/router";
 import { useAuth } from "../features/auth/AuthProvider";
-import { findUser, useStore } from "../store";
 
 const QUOTES = [
   "Mam teraz godzinę wolnego. Może ktoś pójdzie na kawę?",
@@ -41,13 +40,45 @@ const SHOWCASE: { id: ActivityId; label: string }[] = [
   { id: "miasto", label: "Odkrywanie miasta" },
 ];
 
+const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
+
+/** Illustrations for the hero; they are not events from the API. */
+const HERO_CARDS: EventCardData[] = [
+  {
+    title: "Planszówki w kawiarni",
+    description: "Kilka lekkich gier na start, potem coś dłuższego.",
+    categoryName: "Gry planszowe",
+    organizerName: "Ola",
+    startsAt: inHours(26),
+    address: "Kazimierz",
+    freeSeats: 3,
+    capacity: 5,
+  },
+  {
+    title: "Wieczorne wyjście na koncert",
+    description: "Mały klub, dobra muzyka, potem coś do jedzenia.",
+    categoryName: "Wspólne wyjścia",
+    organizerName: "Tomek",
+    startsAt: inHours(30),
+    address: "Stare Miasto",
+    freeSeats: 2,
+    capacity: 4,
+  },
+  {
+    title: "Spokojne bieganie po parku",
+    description: "Tempo konwersacyjne, 5 km, każdy da radę.",
+    categoryName: "Sport",
+    organizerName: "Kuba",
+    startsAt: inHours(3),
+    address: "Błonia",
+    freeSeats: 2,
+    capacity: 6,
+  },
+];
+
 export function Landing() {
-  const { state } = useStore();
   const { status } = useAuth();
-  const m = (id: string) => state.meetings.find((x) => x.id === id) ?? state.meetings[0];
   const enter = () => navigate(status === "authenticated" ? "/app" : "/login");
-  const ola = findUser(state, "u_ola");
-  const tomek = findUser(state, "u_tomek");
 
   return (
     <div className="overflow-x-hidden bg-paper">
@@ -158,13 +189,13 @@ export function Landing() {
               className="absolute inset-x-6 top-6 bottom-20 animate-float-b opacity-90"
               aria-hidden
             >
-              <MeetingCardFace meeting={m("m3")} preview />
+              <EventCardFace card={HERO_CARDS[0]} />
             </div>
             <div className="absolute inset-x-2 top-2 bottom-24 animate-float-a" aria-hidden>
-              <MeetingCardFace meeting={m("m2")} preview />
+              <EventCardFace card={HERO_CARDS[1]} />
             </div>
             <div className="absolute inset-0 bottom-16 shadow-float rounded-[1.875rem]" aria-hidden>
-              <MeetingCardFace meeting={m("m5")} preview />
+              <EventCardFace card={HERO_CARDS[2]} />
               <div className="absolute left-6 top-24 -rotate-12 rounded-2xl border-4 border-emerald-400 bg-emerald-500/20 px-4 py-1 font-display text-3xl font-extrabold text-emerald-300 backdrop-blur-sm">
                 DOŁĄCZAM
               </div>
@@ -180,21 +211,18 @@ export function Landing() {
                 <Heart className="size-5" strokeWidth={2.6} /> Chcę dołączyć
               </span>
             </div>
-            {ola && tomek && (
-              <div
-                className="absolute -left-4 top-1/3 hidden items-center gap-3 rounded-2xl bg-white p-3 pr-4 shadow-float ring-1 ring-ink-200 animate-fade-up [animation-delay:0.6s] sm:flex lg:-left-16"
-                aria-hidden
-              >
-                <span className="flex -space-x-3">
-                  <Avatar src={ola.photo} alt="" size={36} ring />
-                  <Avatar src={tomek.photo} alt="" size={36} ring />
-                </span>
-                <span>
-                  <span className="block text-sm font-extrabold">Widzicie się!</span>
-                  <span className="block text-xs text-ink-600">Dotrzesz za ok. 9 min</span>
-                </span>
-              </div>
-            )}
+            <div
+              className="absolute -left-4 top-1/3 hidden items-center gap-3 rounded-2xl bg-white p-3 pr-4 shadow-float ring-1 ring-ink-200 animate-fade-up [animation-delay:0.6s] sm:flex lg:-left-16"
+              aria-hidden
+            >
+              <span className="flex size-9 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                <Check className="size-5" strokeWidth={3} />
+              </span>
+              <span>
+                <span className="block text-sm font-extrabold">Jesteś na liście!</span>
+                <span className="block text-xs text-ink-600">Organizator przyjął zgłoszenie</span>
+              </span>
+            </div>
           </div>
         </div>
       </section>

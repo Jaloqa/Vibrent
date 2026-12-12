@@ -1,17 +1,15 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
-import { DEMO_MEETINGS, DEMO_USERS, VENUES } from "./data/demo";
-import type { Meeting, TravelMode, User, UserLocation, Venue } from "./data/types";
+import type { TravelMode, User, UserLocation, Venue } from "./data/types";
 import { straightDistance } from "./lib/eta";
 
+/** Device-local state: the signed-in account mirrored from the API, plus this device's position and travel mode. */
 export interface State {
-  now: number;
   currentUserId: string | null;
   users: User[];
-  meetings: Meeting[];
   mapError: boolean;
 }
 
-const STORAGE_KEY = "vibrent-demo-v7";
+const STORAGE_KEY = "vibrent-device-v1";
 
 export interface AccountSnapshot {
   id: string;
@@ -49,10 +47,8 @@ function accountUser(account: AccountSnapshot, existing?: User): User {
 }
 
 export const initialState = (): State => ({
-  now: 0,
   currentUserId: null,
-  users: structuredClone(DEMO_USERS),
-  meetings: structuredClone(DEMO_MEETINGS),
+  users: [],
   mapError: false,
 });
 
@@ -62,15 +58,13 @@ export type Action =
   | { type: "set_location"; location: UserLocation }
   | { type: "update_position"; location: UserLocation }
   | { type: "set_travel_mode"; mode: TravelMode }
-  | { type: "set_map_error"; value: boolean }
-  | { type: "reset" };
+  | { type: "set_map_error"; value: boolean };
 
 function updateMe(s: State, patch: Partial<User>): State {
   return { ...s, users: s.users.map((u) => (u.id === s.currentUserId ? { ...u, ...patch } : u)) };
 }
 
 export function reducer(s: State, a: Action): State {
-  const me = s.currentUserId;
   switch (a.type) {
     case "sync_account": {
       if (!a.account) return { ...s, currentUserId: null };
@@ -92,12 +86,6 @@ export function reducer(s: State, a: Action): State {
       return updateMe(s, { travelMode: a.mode });
     case "set_map_error":
       return { ...s, mapError: a.value };
-    case "reset":
-      return {
-        ...initialState(),
-        currentUserId: s.currentUserId,
-        users: [...initialState().users, ...s.users.filter((u) => u.id === me)],
-      };
   }
 }
 
@@ -137,18 +125,12 @@ export function useStore() {
   return ctx;
 }
 
-export const venueById = (id: string): Venue => VENUES.find((v) => v.id === id) ?? VENUES[0];
-export const venueOf = (m: Pick<Meeting, "venueId" | "customVenue">): Venue =>
-  m.customVenue ?? venueById(m.venueId);
 export const findUser = (s: State, id?: string | null) => s.users.find((u) => u.id === id);
 
 export function useMe(): User | undefined {
   const { state } = useStore();
   return findUser(state, state.currentUserId);
 }
-
-export const commonInterests = (a?: User, b?: User) =>
-  a && b ? a.interests.filter((i) => b.interests.includes(i)) : [];
 
 export function distanceTo(me: User, venue: Venue): number | null {
   if (me.location.mode !== "gps") return null;

@@ -53,11 +53,11 @@ The seed creates accounts, events with images stored in RustFS and sample applic
 | `marta@demo.vibrent.pl` | Accepted to Tomek's event |
 | `admin@demo.vibrent.pl` | Admin panel: blocking accounts, cancelling events |
 
-The "Demo" button in the app switches between these accounts. It is shown when the frontend is built with `VITE_DEMO=true` (the Compose default in `.env.example`); set it to `false` for anything other than a local demo.
+## Features
 
-## What is real and what is a demo
+Everything in the app is served by the API: accounts and profiles with avatars and interests, events with images, the feed with likes and Super Likes (three per 24 hours, shown first to the organizer), applications, the organizer and admin panels, ratings after events, reports and blocking, live event chat, notifications in the app, live and by e-mail (including reminders before an event), and place search on the map. The browser keeps only the device's GPS position and travel mode.
 
-Accounts, profiles with avatars, events with images, the feed with swipes, applications, the organizer panel and the admin panel use the API. Features outside the MVP are simulated in the browser and marked as demo: the map and travel times, event chat, ratings, reports and the user's location.
+Notification e-mails are caught by Mailpit in Docker Compose: open `http://localhost:8025`. Place names and address search use OpenStreetMap Nominatim through the API; set `GEOCODING_CONTACT_EMAIL` to your address as its usage policy asks.
 
 ## Tests
 

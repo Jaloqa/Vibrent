@@ -48,7 +48,7 @@ These come from the domain description and must hold regardless of how a feature
 - The application (Polish: "zgłoszenie") entity is named `EventApplication` in code to avoid clashing with framework names. The table stays `Applications`.
 - Entities guard their own invariants: state changes go through methods (`Event.RecordSwipe`, `EventApplication.Accept`, `Reject`, `Withdraw`, `Event.ChangeCapacity`, `Cancel`) that return a `Result`. Setters are private. Handlers load entities, call these methods and save; ownership checks (is this the organizer, is this the applicant) stay in handlers.
 
-Features marked as extensions in the domain description (map, Super Like, notifications, chat, ratings, payments) are out of MVP scope. Do not build them unless asked.
+Extensions from the domain description are built: map and place search, Super Like (three per 24 hours, listed first to the organizer), in-app, live and e-mail notifications with event reminders, event chat for the organizer and accepted participants, ratings, reports and blocking. Payments, SMS verification and social login are out of scope. Do not build them unless asked.
 
 ## Backend architecture: Vertical Slice
 
@@ -133,7 +133,8 @@ Rules:
 - The API is reached under `/api` (Vite proxy in development, nginx in Docker Compose). Media paths from the API (`/media/...`) are rendered through `mediaUrl()`.
 - A 401, or a 403 without an error `code`, on a request that carried a token ends the session; an expired token is still sent so the API rejects it. 502–504 and 5xx responses without a ProblemDetails body mean the server is unavailable (`kind: "network"`) and never end the session. Never call admin endpoints for non-admins.
 - Turn errors into text with `problemMessage()` and field errors with `fieldMessage()` (`src/shared/api/problems.ts`); add a Polish message there for every new error `code`.
-- Features outside the backend or the MVP (map and travel times, chat, ratings, reports, simulated location, profile interests) are local mocks in `src/store.tsx`, keyed by real user and event ids, and marked in the UI as demo. Do not fake data the API already provides.
+- `src/store.tsx` holds device-local state only: the signed-in account mirrored from the API, the browser's GPS position and the travel mode. Everything else comes from the API; never fake data in the frontend.
+- Live updates (chat messages, notification changes) arrive over SignalR through `src/shared/realtime/connection.ts`; handlers invalidate `useQuery` keys instead of patching state by hand.
 
 ## Code style
 
@@ -197,7 +198,7 @@ docker compose run --rm seed
 ```
 
 Demo accounts created by the seed use the password `Demo1234!` (`ola@demo.vibrent.pl`, `kuba@demo.vibrent.pl`, ... and `admin@demo.vibrent.pl`, which the seed makes an admin through `docker compose exec`).
-The demo panel (quick sign-in to these accounts) is shown in development and in builds with `VITE_DEMO=true`, which Docker Compose sets by default; set it to `false` outside local demos.
+Notification e-mails go to Mailpit in Docker Compose; read them at `http://localhost:8025`. Set the `SMTP_*` variables to send through a real server.
 
 End-to-end tests run against the whole Compose stack. Playwright runs in its official Docker image, so the host needs no browser libraries; `scripts/ensure-admin.sh` creates the admin account the admin tests use:
 

@@ -3,18 +3,15 @@ import {
   ChevronLeft,
   CircleUserRound,
   Compass,
-  FlaskConical,
   ListChecks,
   Plus,
   ShieldCheck,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useLiveNotifications, useUnreadCount } from "../features/notifications/api";
 import { useAuth } from "../features/auth/AuthProvider";
 import { goBack, navigate } from "../lib/router";
 import { useMe } from "../store";
-import { DEMO_ENABLED } from "../features/demo/flags";
-import { DemoPanel } from "./DemoPanel";
 import { Avatar, cx, IconButton, Logo } from "./ui";
 
 const NAV = [
@@ -70,7 +67,6 @@ export function AppShell({
   const { profile } = useAuth();
   useLiveNotifications();
   const unread = useUnread();
-  const [demoOpen, setDemoOpen] = useState(false);
 
   return (
     <div className="min-h-dvh lg:pl-[17rem]">
@@ -140,17 +136,14 @@ export function AppShell({
           {me && (
             <button
               type="button"
-              onClick={() => (DEMO_ENABLED ? setDemoOpen(true) : navigate("/app/profile"))}
+              onClick={() => navigate("/app/profile")}
               className="flex items-center gap-3 rounded-2xl bg-paper p-3 text-left ring-1 ring-ink-200 hover:ring-ink-300"
             >
               <Avatar src={me.photo} alt="" size={40} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold">{me.name}</span>
-                <span className="block truncate text-xs text-ink-600">
-                  {DEMO_ENABLED ? "Konto demo · zmień" : "Twój profil"}
-                </span>
+                <span className="block truncate text-xs text-ink-600">Twój profil</span>
               </span>
-              {DEMO_ENABLED && <FlaskConical className="size-4 text-ink-600" aria-hidden />}
             </button>
           )}
         </div>
@@ -203,25 +196,6 @@ export function AppShell({
             })}
           </ul>
         </nav>
-      )}
-
-      {DEMO_ENABLED && (
-        <>
-          <button
-            type="button"
-            onClick={() => setDemoOpen(true)}
-            className={cx(
-              "fixed right-3 z-40 flex min-h-11 items-center gap-1.5 rounded-full bg-ink-950 px-3.5 text-[0.8125rem] font-bold text-white shadow-float ring-2 ring-white transition hover:bg-ink-800",
-              hideNav ? "bottom-[6.5rem] lg:bottom-28" : "bottom-[5.5rem] lg:bottom-6",
-              "lg:right-6",
-            )}
-            aria-label="Otwórz panel demo: przełącz konto i symulacje"
-          >
-            <FlaskConical className="size-4" aria-hidden />
-            Demo{me ? `: ${me.name}` : ""}
-          </button>
-          <DemoPanel open={demoOpen} onClose={() => setDemoOpen(false)} />
-        </>
       )}
     </div>
   );

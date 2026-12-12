@@ -1,11 +1,9 @@
-import { FlaskConical, LocateFixed, LogOut, MapPin, RefreshCw, ShieldCheck } from "lucide-react";
+import { LocateFixed, LogOut, MapPin, RefreshCw, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { navigate } from "../lib/router";
 import { useMe, useStore } from "../store";
 import { useAuth } from "../features/auth/AuthProvider";
-import { DEMO_ENABLED } from "../features/demo/flags";
 import { currentLocation, hasGps, LocationError } from "../features/location/gps";
-import { DemoPanel } from "./DemoPanel";
 import { Button, cx, Logo, Notice, Sheet, useToast } from "./ui";
 
 /** Udostępnienie / odświeżenie bieżącej lokalizacji z GPS przeglądarki. */
@@ -19,21 +17,28 @@ export function useLocationActions() {
     if (!me || busy) return;
     const first = !hasGps(me.location);
     setBusy(true);
-    currentLocation().then(
-      (location) => {
-        dispatch(first ? { type: "set_location", location } : { type: "update_position", location });
-        toast(first ? "Lokalizacja udostępniona" : "Lokalizacja odświeżona", {
-          tone: "success",
-          sub: location.city,
-        });
-        onDone?.();
-      },
-      (error: unknown) => {
-        toast(error instanceof LocationError ? error.message : "Nie udało się odczytać pozycji.", {
-          tone: "error",
-        });
-      },
-    ).finally(() => setBusy(false));
+    currentLocation()
+      .then(
+        (location) => {
+          dispatch(
+            first ? { type: "set_location", location } : { type: "update_position", location },
+          );
+          toast(first ? "Lokalizacja udostępniona" : "Lokalizacja odświeżona", {
+            tone: "success",
+            sub: location.city,
+          });
+          onDone?.();
+        },
+        (error: unknown) => {
+          toast(
+            error instanceof LocationError ? error.message : "Nie udało się odczytać pozycji.",
+            {
+              tone: "error",
+            },
+          );
+        },
+      )
+      .finally(() => setBusy(false));
   };
   return { locate, busy };
 }
@@ -102,9 +107,7 @@ export function LocationSheet({ open, onClose }: { open: boolean; onClose: () =>
         </span>
         <div className="min-w-0" aria-live="polite">
           <p className="text-xs font-bold uppercase tracking-wider text-ink-500">Bieżąca pozycja</p>
-          <p className="mt-0.5 truncate font-display text-xl font-bold">
-            {loc.city}
-          </p>
+          <p className="mt-0.5 truncate font-display text-xl font-bold">{loc.city}</p>
           <p className="text-[0.8125rem] text-ink-600">
             {busy ? "Pobieranie nowej pozycji…" : fmtUpdated(loc.updatedAt)}
           </p>
@@ -125,22 +128,11 @@ export function LocationSheet({ open, onClose }: { open: boolean; onClose: () =>
 /** Ekran blokujący aplikację, dopóki użytkownik nie udostępni bieżącej lokalizacji. */
 export function LocationGate() {
   const { logout } = useAuth();
-  const me = useMe();
   const { locate, busy } = useLocationActions();
-  const [demoOpen, setDemoOpen] = useState(false);
   return (
     <div className="flex min-h-dvh flex-col bg-paper">
       <header className="mx-auto flex min-h-16 w-full max-w-lg items-center justify-between px-5">
         <Logo compact />
-        {DEMO_ENABLED && (
-          <button
-            type="button"
-            onClick={() => setDemoOpen(true)}
-            className="flex min-h-10 items-center gap-1.5 rounded-full bg-ink-950 px-3.5 text-[0.8125rem] font-bold text-white hover:bg-ink-800"
-          >
-            <FlaskConical className="size-4" aria-hidden /> Demo{me ? `: ${me.name}` : ""}
-          </button>
-        )}
       </header>
       <main
         id="main"
@@ -207,7 +199,6 @@ export function LocationGate() {
           <LogOut className="size-4" aria-hidden /> Wyloguj
         </button>
       </main>
-      {DEMO_ENABLED && <DemoPanel open={demoOpen} onClose={() => setDemoOpen(false)} />}
     </div>
   );
 }

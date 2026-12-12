@@ -1,12 +1,7 @@
-import { Heart, Info, MapPin, Star, X } from "lucide-react";
+import { Heart, Info, Star, X } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { activityById } from "../data/catalog";
-import type { Meeting, User } from "../data/types";
-import { computeEta, fmtDistance } from "../lib/eta";
-import { age, activeFor } from "../lib/time";
-import { commonInterests, distanceTo, findUser, useStore, venueOf } from "../store";
-import { ActivityChip, Avatar, Chip, cx, NowBadge, photoUrl } from "./ui";
 import { EventCardFace } from "../features/events/EventCardFace";
+import { cx } from "./ui";
 import type { Schemas } from "../shared/api/client";
 
 type FeedCard = Schemas["FeedCard"];
@@ -14,86 +9,6 @@ type FeedCard = Schemas["FeedCard"];
 const THRESHOLD = 110;
 const reduceMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-export function MeetingCardFace({
-  meeting,
-  me,
-  preview,
-}: {
-  meeting: Meeting;
-  me?: User;
-  preview?: boolean;
-}) {
-  const { state } = useStore();
-  const org = findUser(state, meeting.organizerId);
-  const venue = venueOf(meeting);
-  const act = activityById(meeting.activity);
-  const dist = me ? distanceTo(me, venue) : null;
-  const eta = me ? computeEta(me, venue) : null;
-  const common = commonInterests(me, org);
-  return (
-    <div className="relative size-full overflow-hidden rounded-[1.875rem] bg-ink-900 text-white shadow-card select-none">
-      <img
-        src={photoUrl(act.photo, 900, 1200)}
-        alt=""
-        draggable={false}
-        className="absolute inset-0 size-full object-cover"
-      />
-      <div className="absolute inset-0 bg-gradient-to-b from-ink-950/50 via-transparent to-ink-950" />
-      <div className="absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-ink-950 via-ink-950/80 to-transparent" />
-      <div className="absolute inset-x-4 top-4 flex items-start justify-between gap-2">
-        <NowBadge />
-        <ActivityChip id={meeting.activity} onDark size="sm" />
-      </div>
-      <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-5">
-        <div className="flex items-center gap-2 text-[0.8125rem] font-semibold text-white/85">
-          <span>{activeFor(meeting.createdAt, state.now)}</span>
-          {eta?.available && (
-            <>
-              <span aria-hidden>·</span>
-              <span>dojście ok. {eta.safeMin} min</span>
-            </>
-          )}
-        </div>
-        <h3 className="text-[1.75rem] font-extrabold leading-[1.05] text-balance">
-          {meeting.title}
-        </h3>
-        <p className="flex items-center gap-1.5 text-[0.9375rem] font-semibold">
-          <MapPin className="size-4 shrink-0 text-brand-300" aria-hidden />
-          <span className="truncate">{venue.name}</span>
-          {dist !== null && <span className="shrink-0 text-white/75">· {fmtDistance(dist)}</span>}
-        </p>
-        <p className="line-clamp-2 text-[0.9375rem] leading-snug text-white/85">
-          {meeting.description}
-        </p>
-        {org && (
-          <div className="flex items-center gap-3 border-t border-white/15 pt-3">
-            <Avatar src={org.photo} alt="" size={40} className="ring-2 ring-white/80" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[0.9375rem] font-bold">
-                {org.name}
-                {org.showAge && (
-                  <span className="font-semibold text-white/75">, {age(org.birthYear)}</span>
-                )}
-              </p>
-              <p className="truncate text-xs text-white/75">{org.styles.slice(0, 2).join(" · ")}</p>
-            </div>
-          </div>
-        )}
-        {!preview && common.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-bold text-white/75">Wspólne:</span>
-            {common.slice(0, 3).map((i) => (
-              <Chip key={i} size="sm" className="!bg-white/15 !text-white !ring-white/25">
-                {i}
-              </Chip>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
 
 export type SwipeDirection = "left" | "right" | "up";
 

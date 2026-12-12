@@ -10,6 +10,7 @@ Agreed stack for Vibrent (frontend, backend, infrastructure), aligned with the p
 | Docker Compose | Running the whole system locally: API + database + object storage + frontend (nginx) |
 | RustFS | S3-compatible object storage written in Rust (MinIO alternative), used for avatars and event images |
 | GitHub Actions | CI on every pull request: backend build and tests, frontend type check, tests and build, API types in sync with the contract, end-to-end tests against Docker Compose |
+| Mailpit | Local SMTP server with a web inbox (`http://localhost:8025`) that catches notification e-mails in Docker Compose |
 | PostGIS (TBD) | Geospatial queries for the radius-based event feed, if plain lat/lng filtering is not enough |
 
 ## Frontend
@@ -24,7 +25,8 @@ Agreed stack for Vibrent (frontend, backend, infrastructure), aligned with the p
 | openapi-fetch | Typed REST client on the generated schema: JWT attached by middleware, errors mapped to `ApiError` |
 | nginx | Serves the built frontend in Docker Compose and proxies `/api` to the API |
 | Responsive, mobile-first UI | Works on phones and desktop; swipe gestures with button fallback for accessibility |
-| Leaflet + OpenStreetMap (TBD) | Interactive event map (extension, stage 7) |
+| Leaflet + OpenStreetMap | Event map and picking the meeting place; tiles from `tile.openstreetmap.org` |
+| @microsoft/signalr | Live chat messages and notification updates over WebSockets |
 
 ## Backend
 
@@ -32,7 +34,7 @@ Agreed stack for Vibrent (frontend, backend, infrastructure), aligned with the p
 |---|---|
 | .NET 10 | Runtime (LTS), Linux containers |
 | Minimal APIs | HTTP endpoints without controllers, fits Vertical Slice |
-| Vertical Slice | Each feature (`Auth`, `Users`, `Events`, `Feed`, `Swipes`, `Applications`, `Admin`) owns endpoint, handler, model and validation |
+| Vertical Slice | Each feature (`Auth`, `Users`, `Events`, `Feed`, `Swipes`, `Applications`, `Ratings`, `Reports`, `Chat`, `Notifications`, `Geocoding`, `Admin`) owns endpoint, handler, model and validation |
 | MediatR 12.5.0 | Mediator pattern, CQRS, pipeline behaviors (last Apache-2.0 release, do not upgrade) |
 | PostgreSQL | Relational database |
 | EF Core + Npgsql | ORM for CRUD and schema migrations |
@@ -43,6 +45,9 @@ Agreed stack for Vibrent (frontend, backend, infrastructure), aligned with the p
 | FluentValidation | Server-side validation rules in separate classes, run in a MediatR pipeline behavior |
 | Pagination | Offset or cursor-based pagination for list endpoints |
 | AWSSDK.S3 | S3 client for RustFS (custom endpoint, path-style addressing): uploads, downloads and deletes of avatars and event images |
+| SignalR | Real-time hub (`/hubs/realtime`) for event chat and notification pushes; JWT from the `access_token` query string |
+| MailKit | Sends notification e-mails over SMTP from a background worker (outbox in the `Notifications` table) |
+| OpenStreetMap Nominatim | Place names and address search, called by the API through `HttpClient` with caching and at most one request per second |
 | Serilog | Structured logging |
 | OpenAPI contract | Shared API specification agreed before implementation (`contracts/openapi.yaml`) |
 | Swagger UI | API documentation and exploration served by the API |

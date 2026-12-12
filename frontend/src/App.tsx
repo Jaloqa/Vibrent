@@ -15,7 +15,6 @@ import { hasGps } from "./features/location/gps";
 import { findUser, StoreProvider, useStore } from "./store";
 import { Chat } from "./screens/Chat";
 import { Create } from "./screens/Create";
-import { DesignSystem } from "./screens/DesignSystem";
 import { Discover } from "./screens/Discover";
 import { Finished } from "./screens/Finished";
 import { Landing } from "./screens/Landing";
@@ -71,7 +70,6 @@ function Routes() {
   if (path === "/start") return <Onboarding />;
   if (path === "/login")
     return auth.status === "authenticated" ? <Redirect to="/app" /> : <SignIn />;
-  if (path === "/ds") return <DesignSystem />;
   if (!path.startsWith("/app")) return <Redirect to="/" />;
   if (auth.status === "loading") return <SessionLoading />;
   if (auth.status === "unavailable") return <ServerUnavailable onRetry={auth.refreshProfile} />;
