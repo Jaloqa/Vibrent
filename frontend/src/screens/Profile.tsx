@@ -11,6 +11,7 @@ import {
   Pencil,
   ShieldCheck,
   Sparkles,
+  Star,
   Upload,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -33,6 +34,8 @@ import { useCategories } from "../features/categories/useCategories";
 import { categoryStyle } from "../features/categories/categories";
 import { invalidate, useQuery } from "../shared/api/useQuery";
 import { blockUser, listBlocks, unblockUser } from "../features/moderation/api";
+import { useUserRatings } from "../features/ratings/api";
+import { ratingSummary } from "../features/ratings/format";
 import { ChangePasswordForm } from "../features/profile/ChangePasswordForm";
 import { IMAGE_TOO_LARGE, isImageTooLarge } from "../shared/api/images";
 import { mediaUrl } from "../shared/api/media";
@@ -63,11 +66,13 @@ function ProfileBody({
   viewerInterests,
   own,
   showAge = true,
+  rating,
 }: {
   user: ProfileView;
   viewerInterests?: string[];
   own?: boolean;
   showAge?: boolean;
+  rating?: { average: number | null; count: number };
 }) {
   const { categories } = useCategories();
   const common = own || !viewerInterests ? [] : commonInterests(viewerInterests, user.interests);
@@ -94,6 +99,12 @@ function ProfileBody({
           {user.city && (
             <p className="mt-1 flex items-center justify-center gap-1 text-[0.9375rem] font-semibold text-ink-700 lg:justify-start">
               <MapPin className="size-4" aria-hidden /> {user.city}
+            </p>
+          )}
+          {rating && (
+            <p className="mt-1 flex items-center justify-center gap-1 text-[0.9375rem] font-semibold text-ink-700 lg:justify-start">
+              <Star className="size-4 fill-amber-400 text-amber-500" aria-hidden />{" "}
+              {ratingSummary(rating.average, rating.count)}
             </p>
           )}
         </div>
@@ -129,6 +140,11 @@ function ProfileBody({
         <Section title="Hobby">
           <TagList tags={user.hobbies} />
         </Section>
+        {rating && rating.count > 0 && (
+          <Section title="Opinie" className="lg:col-span-2">
+            <Reviews userId={user.id} />
+          </Section>
+        )}
         <Section title="Ulubione kategorie">
           {favorites.length ? (
             <div className="flex flex-wrap gap-2">
@@ -156,6 +172,31 @@ function ProfileBody({
           : "Widzisz tylko informacje udostępnione publicznie. Adres i lokalizacja tej osoby są prywatne."}
       </p>
     </>
+  );
+}
+
+function Reviews({ userId }: { userId: string }) {
+  const { data } = useUserRatings(userId);
+  if (!data) return <p className="text-sm text-ink-600">Ładowanie opinii…</p>;
+  return (
+    <ul className="flex flex-col gap-3">
+      {data.items.map((r) => (
+        <li key={r.id} className="flex gap-3">
+          <Avatar src={mediaUrl(r.raterAvatarUrl) ?? ""} alt="" size={36} />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold">
+              {r.raterName}{" "}
+              <span className="font-semibold text-amber-600" aria-label={`${r.score} na 5`}>
+                {"★".repeat(r.score)}
+                <span className="text-ink-200">{"★".repeat(5 - r.score)}</span>
+              </span>
+            </p>
+            <p className="text-[0.8125rem] text-ink-600">{r.eventTitle}</p>
+            {r.comment && <p className="mt-1 text-sm text-ink-900">{r.comment}</p>}
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -194,6 +235,9 @@ function Section({
 export function OwnProfile() {
   const me = useMe()!;
   const { logout, profile } = useAuth();
+  const publicSelf = useQuery(profile ? `user:${profile.id}` : null, () =>
+    getUserProfile(profile!.id),
+  );
   const toast = useToast();
   const [locOpen, setLocOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
@@ -210,7 +254,21 @@ export function OwnProfile() {
           Edytuj profil
         </Button>
       </div>
-      {profile && <ProfileBody user={ownProfileView(profile)} own showAge={profile.showAge} />}
+      {profile && (
+        <ProfileBody
+          user={ownProfileView(profile)}
+          own
+          showAge={profile.showAge}
+          rating={
+            publicSelf.data
+              ? {
+                  average: publicSelf.data.ratingAverage ?? null,
+                  count: publicSelf.data.ratingCount,
+                }
+              : undefined
+          }
+        />
+      )}
       <section className="mt-8">
         <SectionLabel>Ustawienia</SectionLabel>
         <div className="mt-2 divide-y divide-ink-100 overflow-hidden rounded-3xl bg-white ring-1 ring-ink-200">
@@ -326,7 +384,11 @@ export function UserProfile({ id }: { id: string }) {
     <>
       <TopBar title={u.name} sub="Profil publiczny" />
       <Page className="pt-6">
-        <ProfileBody user={u} viewerInterests={profile?.interests ?? []} />
+        <ProfileBody
+          user={u}
+          viewerInterests={profile?.interests ?? []}
+          rating={{ average: data.ratingAverage ?? null, count: data.ratingCount }}
+        />
         <div className="mt-6 flex flex-wrap gap-2">
           <Button
             size="sm"

@@ -21,6 +21,12 @@ const CODE_MESSAGES: Record<string, string> = {
   "Event.NotOrganizer": "Tylko organizator może zarządzać tym wydarzeniem.",
   "Event.OwnEvent": "Nie możesz zgłosić się na własne wydarzenie.",
   "Media.NotFound": "Nie znaleziono pliku.",
+  "Rating.AlreadyRated": "Ta osoba ma już Twoją ocenę za to wydarzenie.",
+  "Rating.CannotRateSelf": "Nie możesz ocenić samego siebie.",
+  "Rating.EventCancelled": "Odwołanego wydarzenia nie można ocenić.",
+  "Rating.EventNotFinished": "Ocenić można dopiero po rozpoczęciu wydarzenia.",
+  "Rating.NotAttendee": "Oceniać mogą tylko organizator i zaakceptowani uczestnicy.",
+  "Rating.WindowClosed": "Czas na wystawienie ocen minął (14 dni od wydarzenia).",
   "Report.AlreadyClosed": "To zgłoszenie zostało już zamknięte.",
   "Report.AlreadyReported":
     "Twoje zgłoszenie w tej sprawie jest już w weryfikacji. Można wysłać tylko jedno naraz.",

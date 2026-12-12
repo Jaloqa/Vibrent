@@ -20,6 +20,11 @@ internal sealed class GetUserProfileHandler(AppDbContext dbContext, TimeProvider
             return UserErrors.NotFound;
         }
 
+        var ratings = await dbContext.Ratings
+            .Where(rating => rating.RatedUserId == user.Id && !dbContext.Users.Any(rater => rater.Id == rating.RaterId && rater.IsBlocked))
+            .GroupBy(_ => 1)
+            .Select(group => new { Count = group.Count(), Average = group.Average(rating => (double)rating.Score) })
+            .SingleOrDefaultAsync(cancellationToken);
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
 
         return new UserProfileResponse(
@@ -33,6 +38,8 @@ internal sealed class GetUserProfileHandler(AppDbContext dbContext, TimeProvider
             user.Interests,
             user.Hobbies,
             user.FavoriteCategoryIds,
-            user.CreatedAt);
+            user.CreatedAt,
+            ratings is null ? null : Math.Round(ratings.Average, 1),
+            ratings?.Count ?? 0);
     }
 }

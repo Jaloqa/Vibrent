@@ -381,6 +381,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/events/{eventId}/ratings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rate another attendee of a finished event
+         * @description The organizer and accepted participants rate each other once per event, from the start of the event until 14 days later. Cancelled events cannot be rated.
+         */
+        post: operations["rateAttendee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/{eventId}/ratings/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        /** List the other attendees with the signed-in user's ratings */
+        get: operations["listEventRatees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/{userId}/ratings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        /** List ratings a user received */
+        get: operations["listUserRatings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reports": {
         parameters: {
             query?: never;
@@ -609,6 +669,9 @@ export interface components {
             favoriteCategoryIds: string[];
             /** Format: date-time */
             memberSince: string;
+            /** @description Average score rounded to one decimal, null without ratings */
+            ratingAverage?: number | null;
+            ratingCount: number;
         };
         AuthResponse: {
             /** @description JWT to send as `Authorization: Bearer <token>` */
@@ -906,6 +969,62 @@ export interface components {
         };
         AdminReportPage: {
             items: components["schemas"]["AdminReport"][];
+            page: number;
+            pageSize: number;
+            totalCount: number;
+        };
+        RateAttendeeRequest: {
+            /** Format: uuid */
+            ratedUserId: string;
+            score: number;
+            comment?: string | null;
+        };
+        Rating: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            ratedUserId: string;
+            score: number;
+            comment?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        EventRatees: {
+            canRate: boolean;
+            /** @description Error code explaining why rating is not possible now */
+            blockedReason?: string | null;
+            /** Format: date-time */
+            closesAt: string;
+            attendees: components["schemas"]["Ratee"][];
+        };
+        Ratee: {
+            /** Format: uuid */
+            userId: string;
+            displayName: string;
+            avatarUrl?: string | null;
+            isOrganizer: boolean;
+            myScore?: number | null;
+            myComment?: string | null;
+        };
+        UserRating: {
+            /** Format: uuid */
+            id: string;
+            score: number;
+            comment?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            raterId: string;
+            raterName: string;
+            raterAvatarUrl?: string | null;
+            /** Format: uuid */
+            eventId: string;
+            eventTitle: string;
+        };
+        UserRatingPage: {
+            items: components["schemas"]["UserRating"][];
             page: number;
             pageSize: number;
             totalCount: number;
@@ -1679,6 +1798,121 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    rateAttendee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RateAttendeeRequest"];
+            };
+        };
+        responses: {
+            /** @description Rating saved */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Rating"];
+                };
+            };
+            /** @description Invalid data or `Rating.CannotRateSelf` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description `Rating.NotAttendee` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["EventNotFound"];
+            /** @description `Rating.AlreadyRated`, `Rating.EventNotFinished`, `Rating.EventCancelled` or `Rating.WindowClosed` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listEventRatees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: components["parameters"]["EventId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The organizer first, then participants by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventRatees"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description `Rating.NotAttendee` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["EventNotFound"];
+        };
+    };
+    listUserRatings: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+            };
+            header?: never;
+            path: {
+                userId: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest first; ratings from blocked accounts are hidden */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRatingPage"];
+                };
+            };
+            400: components["responses"]["ValidationProblem"];
             401: components["responses"]["Unauthorized"];
         };
     };
