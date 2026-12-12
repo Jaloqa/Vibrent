@@ -43,8 +43,8 @@ import {
   type ReactNode,
   type TextareaHTMLAttributes,
 } from "react";
-import { activityById, categoryById, img } from "../data/catalog";
-import type { ActivityId, MeetingStatus, RequestStatus } from "../data/types";
+import { activityById, img } from "../data/catalog";
+import type { ActivityId } from "../data/types";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -268,103 +268,7 @@ export function Chip({
   );
 }
 
-export function ActivityChip({
-  id,
-  size = "md",
-  onDark,
-}: {
-  id: ActivityId;
-  size?: "sm" | "md";
-  onDark?: boolean;
-}) {
-  const a = activityById(id);
-  const c = categoryById(a.category);
-  return (
-    <span
-      className={cx(
-        "inline-flex items-center gap-1.5 rounded-full font-bold",
-        size === "md" ? "px-3 py-1.5 text-[0.8125rem]" : "px-2.5 py-1 text-xs",
-        onDark ? "bg-white/95 text-ink-950" : cx(c.tint, c.text),
-      )}
-    >
-      <span
-        className={cx("flex items-center justify-center rounded-full", onDark && "text-ink-950")}
-        style={onDark ? { color: c.solid } : undefined}
-      >
-        <ActivityIcon id={id} className="size-3.5" strokeWidth={2.5} />
-      </span>
-      {a.label}
-    </span>
-  );
-}
-
-export function NowBadge({ className }: { className?: string }) {
-  return (
-    <span
-      className={cx(
-        "inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-2.5 py-1 text-xs font-extrabold uppercase tracking-wide text-white",
-        className,
-      )}
-    >
-      <span className="relative flex size-2">
-        <span className="absolute inset-0 animate-ping rounded-full bg-white/70 motion-reduce:hidden" />
-        <span className="relative size-2 rounded-full bg-white" />
-      </span>
-      Teraz · spontaniczne
-    </span>
-  );
-}
-
-export function PromotedBadge({ className }: { className?: string }) {
-  return (
-    <span
-      className={cx(
-        "inline-flex items-center gap-1 rounded-md bg-ink-950 px-2 py-0.5 text-[0.6875rem] font-bold uppercase tracking-wider text-white",
-        className,
-      )}
-    >
-      Promowane
-    </span>
-  );
-}
-
-export function DemoBadge({
-  children = "Symulacja demonstracyjna",
-  className,
-}: {
-  children?: ReactNode;
-  className?: string;
-}) {
-  return (
-    <span
-      className={cx(
-        "inline-flex items-center gap-1 rounded-md border border-dashed border-amber-500 bg-amber-50 px-2 py-0.5 text-[0.6875rem] font-bold text-amber-900",
-        className,
-      )}
-    >
-      {children}
-    </span>
-  );
-}
-
 /* ---------- Statusy ---------- */
-
-export const MEETING_STATUS: Record<MeetingStatus, { label: string; cls: string }> = {
-  active: { label: "Aktywne", cls: "bg-emerald-100 text-emerald-900" },
-  matched: { label: "Dopasowane", cls: "bg-brand-100 text-brand-800" },
-  in_progress: { label: "W trakcie", cls: "bg-sky-100 text-sky-900" },
-  finished: { label: "Zakończone", cls: "bg-ink-100 text-ink-800" },
-  cancelled: { label: "Anulowane", cls: "bg-red-100 text-red-800" },
-  not_realized: { label: "Niezrealizowane", cls: "bg-amber-100 text-amber-900" },
-};
-
-export const REQUEST_STATUS: Record<RequestStatus, { label: string; cls: string }> = {
-  pending: { label: "Oczekuje na akceptację", cls: "bg-amber-100 text-amber-900" },
-  accepted: { label: "Zaakceptowane", cls: "bg-emerald-100 text-emerald-900" },
-  rejected: { label: "Odrzucone", cls: "bg-red-100 text-red-800" },
-  cancelled: { label: "Anulowane", cls: "bg-ink-100 text-ink-800" },
-  closed: { label: "Spotkanie już zajęte", cls: "bg-ink-100 text-ink-800" },
-};
 
 export function StatusPill({
   label,
@@ -389,9 +293,6 @@ export function StatusPill({
   );
 }
 
-export const MeetingStatusPill = ({ status }: { status: MeetingStatus }) => (
-  <StatusPill {...MEETING_STATUS[status]} />
-);
 /* ---------- Avatar ---------- */
 
 export function Avatar({

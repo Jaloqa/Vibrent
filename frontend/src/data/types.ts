@@ -94,37 +94,3 @@ export interface Venue {
   description: string;
   promoted?: boolean;
 }
-
-export type RequestStatus = "pending" | "accepted" | "rejected" | "cancelled" | "closed";
-
-export type MeetingStatus =
-  | "active"
-  | "matched"
-  | "in_progress"
-  | "finished"
-  | "cancelled"
-  | "not_realized";
-
-export interface Meeting {
-  id: string;
-  organizerId: string;
-  participantId?: string;
-  activity: ActivityId;
-  title: string;
-  description: string;
-  extra?: string;
-  venueId: string;
-  /** Dowolna lokalizacja wskazana na mapie przez organizatora (wtedy venueId = "custom"). */
-  customVenue?: Venue;
-  createdAt: number;
-  status: MeetingStatus;
-  matchedAt?: number;
-  startedAt?: number;
-  endedAt?: number;
-  cancelReason?: string;
-  /** kto już zobaczył ekran dopasowania */
-  matchSeenBy: string[];
-  /** symulowane opóźnienie w minutach per użytkownik (zgłoszony problem / demo) */
-  delays: Record<string, number>;
-  arrivalIssues: Record<string, string>;
-}

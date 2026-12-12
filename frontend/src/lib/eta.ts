@@ -1,4 +1,4 @@
-import type { Meeting, TravelMode, User, Venue } from "../data/types";
+import type { TravelMode, User, Venue } from "../data/types";
 
 export const ETA_CONFIG = {
   speedsKmh: { walk: 4.8, transit: 14, bike: 13 } as Record<TravelMode, number>,
