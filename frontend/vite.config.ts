@@ -9,6 +9,7 @@ const proxy = {
   "/api": {
     target: apiTarget,
     changeOrigin: true,
+    ws: true,
     rewrite: (p: string) => p.replace(/^\/api/, ""),
   },
 };

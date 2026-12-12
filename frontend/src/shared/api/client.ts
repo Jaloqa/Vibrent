@@ -16,6 +16,8 @@ export function configureAuth(handlers: AuthHandlers): void {
   authHandlers = handlers;
 }
 
+export const currentToken = (): string | null => authHandlers.getToken();
+
 export class ApiError extends Error {
   kind: "problem" | "network";
   status: number;

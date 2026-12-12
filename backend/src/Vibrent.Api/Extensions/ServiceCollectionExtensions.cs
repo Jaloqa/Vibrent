@@ -34,6 +34,10 @@ public static class ServiceCollectionExtensions
         });
         services.AddValidatorsFromAssemblyContaining<Program>(includeInternalTypes: true);
 
+        services.AddSignalR(options => options.MaximumReceiveMessageSize = 4 * 1024)
+            .AddJsonProtocol(options =>
+                options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false)));
+
         services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
 
         services.AddScoped<IAuthorizationHandler, ActiveUserHandler>();

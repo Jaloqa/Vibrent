@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
 import { DEMO_MEETINGS, DEMO_USERS, VENUES } from "./data/demo";
-import type { Meeting, Message, TravelMode, User, UserLocation, Venue } from "./data/types";
+import type { Meeting, TravelMode, User, UserLocation, Venue } from "./data/types";
 import { straightDistance } from "./lib/eta";
 
 export interface State {
@@ -8,11 +8,10 @@ export interface State {
   currentUserId: string | null;
   users: User[];
   meetings: Meeting[];
-  messages: Message[];
   mapError: boolean;
 }
 
-const STORAGE_KEY = "vibrent-demo-v6";
+const STORAGE_KEY = "vibrent-demo-v7";
 
 export interface AccountSnapshot {
   id: string;
@@ -54,7 +53,6 @@ export const initialState = (): State => ({
   currentUserId: null,
   users: structuredClone(DEMO_USERS),
   meetings: structuredClone(DEMO_MEETINGS),
-  messages: [],
   mapError: false,
 });
 
@@ -65,11 +63,7 @@ export type Action =
   | { type: "update_position"; location: UserLocation }
   | { type: "set_travel_mode"; mode: TravelMode }
   | { type: "set_map_error"; value: boolean }
-  | { type: "reset" }
-  | { type: "chat_message"; eventId: string; text: string; id: string };
-
-let counter = 0;
-export const uid = (p: string) => `${p}_${Date.now().toString(36)}${(counter++).toString(36)}`;
+  | { type: "reset" };
 
 function updateMe(s: State, patch: Partial<User>): State {
   return { ...s, users: s.users.map((u) => (u.id === s.currentUserId ? { ...u, ...patch } : u)) };
@@ -104,16 +98,6 @@ export function reducer(s: State, a: Action): State {
         currentUserId: s.currentUserId,
         users: [...initialState().users, ...s.users.filter((u) => u.id === me)],
       };
-    case "chat_message":
-      return me
-        ? {
-            ...s,
-            messages: [
-              ...s.messages,
-              { id: a.id, meetingId: a.eventId, fromId: me, text: a.text, at: Date.now() },
-            ],
-          }
-        : s;
   }
 }
 

@@ -159,7 +159,7 @@ export function MeetingDetails({ id }: { id: string }) {
               icon={<MessageCircle className="size-4" />}
               onClick={() => navigate(`/app/chat/${event.id}`)}
             >
-              Czat (demo)
+              Czat
             </Button>
           )}
           {event.status === "Finished" && (isMine || accepted) && (

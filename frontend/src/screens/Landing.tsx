@@ -335,8 +335,8 @@ export function Landing() {
                 },
                 {
                   i: MessageCircleOff,
-                  t: "Czat tylko przed spotkaniem",
-                  d: "Krótki, tymczasowy i przypisany do jednego spotkania.",
+                  t: "Czat tylko dla uczestników",
+                  d: "Rozmawiają organizator i zaakceptowane osoby – tylko w ramach jednego spotkania.",
                 },
                 {
                   i: Ban,

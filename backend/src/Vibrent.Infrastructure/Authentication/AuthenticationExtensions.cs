@@ -32,6 +32,20 @@ internal static class AuthenticationExtensions
                     NameClaimType = VibrentClaimTypes.UserId,
                     RoleClaimType = VibrentClaimTypes.Role,
                 };
+                bearer.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        // Browsers cannot set headers on WebSocket requests, so the realtime hub takes the token from the query string.
+                        if (context.HttpContext.Request.Path.StartsWithSegments("/hubs", StringComparison.Ordinal)
+                            && context.Request.Query["access_token"] is { Count: 1 } token)
+                        {
+                            context.Token = token[0];
+                        }
+
+                        return Task.CompletedTask;
+                    },
+                };
             });
 
         services.AddSingleton<JwtTokenGenerator>();
