@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Vibrent.Api.UnitTests" />
+    <InternalsVisibleTo Include="Vibrent.Api.IntegrationTests" />
   </ItemGroup>
 
   <ItemGroup>

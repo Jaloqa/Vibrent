@@ -23,7 +23,8 @@ internal static class UpdateProfileEndpoint
                 request.Styles,
                 request.Interests,
                 request.Hobbies,
-                request.FavoriteCategoryIds);
+                request.FavoriteCategoryIds,
+                request.EmailNotifications);
             var result = await sender.Send(command, cancellationToken);
 
             return result.IsSuccess
@@ -45,5 +46,6 @@ internal static class UpdateProfileEndpoint
         IReadOnlyCollection<string>? Styles = null,
         IReadOnlyCollection<string>? Interests = null,
         IReadOnlyCollection<string>? Hobbies = null,
-        IReadOnlyCollection<Guid>? FavoriteCategoryIds = null);
+        IReadOnlyCollection<Guid>? FavoriteCategoryIds = null,
+        bool? EmailNotifications = null);
 }

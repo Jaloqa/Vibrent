@@ -45,6 +45,7 @@ describe("ownProfileView", () => {
         interests: ["Kino"],
         hobbies: [],
         favoriteCategoryIds: [],
+        emailNotifications: true,
       },
       new Date(2026, 0, 9),
     );

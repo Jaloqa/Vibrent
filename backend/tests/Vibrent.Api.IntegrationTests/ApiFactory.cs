@@ -2,8 +2,10 @@ using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
+using Vibrent.Infrastructure.Email;
 using Vibrent.Infrastructure.Persistence;
 
 namespace Vibrent.Api.IntegrationTests;
@@ -39,6 +41,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await _storage.DisposeAsync();
     }
 
+    public RecordingEmailSender Emails { get; } = new();
+
     public AppDbContext CreateDbContext() =>
         Services.CreateScope().ServiceProvider.GetRequiredService<AppDbContext>();
 
@@ -51,5 +55,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Storage:AccessKey", StorageAccessKey);
         builder.UseSetting("Storage:SecretKey", StorageSecretKey);
         builder.UseSetting("Storage:CreateBucketOnStartup", "true");
+        builder.UseSetting("Notifications:WorkerEnabled", "false");
+        builder.ConfigureTestServices(services => services.AddSingleton<IEmailSender>(Emails));
     }
 }

@@ -1,10 +1,12 @@
 using MediatR;
+using Vibrent.Api.Common;
 using Vibrent.Domain.Common;
 using Vibrent.Infrastructure.Persistence;
 
 namespace Vibrent.Api.Behaviors;
 
-internal sealed class TransactionBehavior<TRequest, TResponse>(AppDbContext dbContext) : IPipelineBehavior<TRequest, TResponse>
+internal sealed class TransactionBehavior<TRequest, TResponse>(AppDbContext dbContext, AfterCommitActions afterCommit)
+    : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
 {
     public async Task<TResponse> Handle(
@@ -24,10 +26,12 @@ internal sealed class TransactionBehavior<TRequest, TResponse>(AppDbContext dbCo
         if (response is Result { IsFailure: true })
         {
             await transaction.RollbackAsync(cancellationToken);
+            afterCommit.Clear();
         }
         else
         {
             await transaction.CommitAsync(cancellationToken);
+            await afterCommit.RunAsync(cancellationToken);
         }
 
         return response;

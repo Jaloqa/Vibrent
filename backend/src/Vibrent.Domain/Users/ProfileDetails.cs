@@ -6,4 +6,5 @@ public sealed record ProfileDetails(
     IReadOnlyCollection<string>? Styles,
     IReadOnlyCollection<string>? Interests,
     IReadOnlyCollection<string>? Hobbies,
-    IReadOnlyCollection<Guid>? FavoriteCategoryIds);
+    IReadOnlyCollection<Guid>? FavoriteCategoryIds,
+    bool? EmailNotifications = null);

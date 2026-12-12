@@ -7,6 +7,7 @@ import {
   KeyRound,
   LocateFixed,
   LogOut,
+  Mail,
   MapPin,
   Pencil,
   ShieldCheck,
@@ -38,6 +39,7 @@ import { useUserRatings } from "../features/ratings/api";
 import { ratingSummary } from "../features/ratings/format";
 import { ChangePasswordForm } from "../features/profile/ChangePasswordForm";
 import { IMAGE_TOO_LARGE, isImageTooLarge } from "../shared/api/images";
+import type { Schemas } from "../shared/api/client";
 import { mediaUrl } from "../shared/api/media";
 import { fieldMessage, problemMessage } from "../shared/api/problems";
 import { ReportSheet } from "../components/ReportSheet";
@@ -232,6 +234,46 @@ function Section({
   );
 }
 
+function EmailNotificationsToggle({ profile }: { profile: Schemas["Profile"] }) {
+  const { setProfile } = useAuth();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const change = async (emailNotifications: boolean) => {
+    setBusy(true);
+    try {
+      setProfile(await updateProfile({ displayName: profile.displayName, emailNotifications }));
+      toast(
+        emailNotifications ? "Powiadomienia e-mail włączone" : "Powiadomienia e-mail wyłączone",
+        {
+          tone: "success",
+        },
+      );
+    } catch (err) {
+      toast(problemMessage(err), { tone: "error" });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <label className="flex min-h-16 cursor-pointer items-center gap-3 px-5 py-3 hover:bg-paper">
+      <Mail className="size-5 text-brand-600" aria-hidden />
+      <span className="flex-1">
+        <span className="block font-bold">Powiadomienia e-mail</span>
+        <span className="block text-[0.8125rem] text-ink-600">
+          Zgłoszenia, decyzje organizatorów, odwołania i przypomnienia na {profile.email}
+        </span>
+      </span>
+      <input
+        type="checkbox"
+        checked={profile.emailNotifications}
+        disabled={busy}
+        onChange={(e) => void change(e.target.checked)}
+        className="size-6 accent-brand-600"
+      />
+    </label>
+  );
+}
+
 export function OwnProfile() {
   const me = useMe()!;
   const { logout, profile } = useAuth();
@@ -285,6 +327,7 @@ export function OwnProfile() {
               </span>
             </span>
           </button>
+          {profile && <EmailNotificationsToggle profile={profile} />}
           <div className="flex min-h-16 items-center gap-3 px-5 py-3">
             <ShieldCheck className="size-5 text-emerald-700" aria-hidden />
             <span className="flex-1">

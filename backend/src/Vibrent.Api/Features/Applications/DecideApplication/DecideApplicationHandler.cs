@@ -1,13 +1,15 @@
 using MediatR;
+using Vibrent.Api.Notifications;
 using Microsoft.EntityFrameworkCore;
 using Vibrent.Domain.Applications;
 using Vibrent.Domain.Common;
 using Vibrent.Domain.Events;
+using Vibrent.Domain.Notifications;
 using Vibrent.Infrastructure.Persistence;
 
 namespace Vibrent.Api.Features.Applications.DecideApplication;
 
-internal sealed class DecideApplicationHandler(AppDbContext dbContext, TimeProvider timeProvider)
+internal sealed class DecideApplicationHandler(AppDbContext dbContext, TimeProvider timeProvider, Notifier notifier)
     : IRequestHandler<DecideApplicationCommand, Result<ApplicationDecisionResponse>>
 {
     public async Task<Result<ApplicationDecisionResponse>> Handle(DecideApplicationCommand command, CancellationToken cancellationToken)
@@ -33,6 +35,11 @@ internal sealed class DecideApplicationHandler(AppDbContext dbContext, TimeProvi
         {
             return decision.Error!;
         }
+
+        var type = application.Status == ApplicationStatus.Accepted
+            ? NotificationType.ApplicationAccepted
+            : NotificationType.ApplicationRejected;
+        notifier.Notify(application.UserId, type, @event.Id, command.OrganizerId, now);
 
         await dbContext.SaveChangesAsync(cancellationToken);
 

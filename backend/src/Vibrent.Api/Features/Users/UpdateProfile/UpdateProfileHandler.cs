@@ -35,7 +35,8 @@ internal sealed class UpdateProfileHandler(AppDbContext dbContext)
             command.Styles,
             command.Interests,
             command.Hobbies,
-            command.FavoriteCategoryIds));
+            command.FavoriteCategoryIds,
+            command.EmailNotifications));
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return ProfileResponse.From(user);

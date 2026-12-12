@@ -26,6 +26,8 @@ public sealed class User
 
     public bool ShowAge { get; private set; } = true;
 
+    public bool EmailNotifications { get; private set; } = true;
+
     public List<string> Styles { get; private set; } = [];
 
     public List<string> Interests { get; private set; } = [];
@@ -68,6 +70,7 @@ public sealed class User
         Interests = Distinct(details.Interests) ?? Interests;
         Hobbies = Distinct(details.Hobbies) ?? Hobbies;
         FavoriteCategoryIds = details.FavoriteCategoryIds?.Distinct().ToList() ?? FavoriteCategoryIds;
+        EmailNotifications = details.EmailNotifications ?? EmailNotifications;
     }
 
     public int? AgeOn(DateOnly today) => BirthDate is { } birthDate ? AgeBetween(birthDate, today) : null;

@@ -9,7 +9,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { useNotifications } from "../features/applications/useNotifications";
+import { useLiveNotifications, useUnreadCount } from "../features/notifications/api";
 import { useAuth } from "../features/auth/AuthProvider";
 import { goBack, navigate } from "../lib/router";
 import { useMe } from "../store";
@@ -54,7 +54,7 @@ const NAV = [
 ];
 
 export function useUnread() {
-  return useNotifications().unread;
+  return useUnreadCount();
 }
 
 export function AppShell({
@@ -68,6 +68,7 @@ export function AppShell({
 }) {
   const me = useMe();
   const { profile } = useAuth();
+  useLiveNotifications();
   const unread = useUnread();
   const [demoOpen, setDemoOpen] = useState(false);
 

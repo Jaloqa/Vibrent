@@ -13,5 +13,6 @@ public sealed record UpdateProfileCommand(
     IReadOnlyCollection<string>? Styles = null,
     IReadOnlyCollection<string>? Interests = null,
     IReadOnlyCollection<string>? Hobbies = null,
-    IReadOnlyCollection<Guid>? FavoriteCategoryIds = null)
+    IReadOnlyCollection<Guid>? FavoriteCategoryIds = null,
+    bool? EmailNotifications = null)
     : IRequest<Result<ProfileResponse>>, ICommand;

@@ -3,6 +3,7 @@ using Vibrent.Domain.Applications;
 using Vibrent.Domain.Categories;
 using Vibrent.Domain.Chat;
 using Vibrent.Domain.Events;
+using Vibrent.Domain.Notifications;
 using Vibrent.Domain.Ratings;
 using Vibrent.Domain.Reports;
 using Vibrent.Domain.Swipes;
@@ -29,6 +30,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Rating> Ratings => Set<Rating>();
 
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
+
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);

@@ -27,7 +27,6 @@ test("Should_ApplyAcceptAndWithdraw", async ({ page, request, browser }, testInf
   await expect(organizerPage.getByRole("status")).toContainText(`${participant.displayName} dołącza`);
   await expect(organizerPage.getByTestId("seats")).toContainText("1 wolne miejsce");
 
-  await page.goto("/#/app");
   await expect(page.getByRole("heading", { name: "Jesteś na liście!" })).toBeVisible();
   await page.getByRole("button", { name: "Zobacz wydarzenie" }).click();
   await expect(page.getByText("Zaakceptowane")).toBeVisible();
@@ -123,5 +122,5 @@ test("Should_ShowPendingApplicationsInOrganizerList", async ({ page, request }) 
   await page.goto("/#/app/meetings/organizuje");
   await expect(page.getByRole("button", { name: `${event.title} – panel organizatora` })).toContainText("1 nowe zgłoszenie");
   await page.goto("/#/app/notifications");
-  await expect(page.getByText("Nowe zgłoszenia")).toBeVisible();
+  await expect(page.getByText(`${participant.displayName} chce dołączyć do „${event.title}”.`)).toBeVisible();
 });
